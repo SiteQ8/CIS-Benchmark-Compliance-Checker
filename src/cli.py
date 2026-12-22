@@ -72,7 +72,7 @@ def remediate(checks):
     failed = [r for r in UbuntuAuditor(detect_os()).run_all_checks()
               if r.status == 'fail' and (wanted is None or r.check_id in wanted)]
     if not failed:
-        click.echo("No failed check to fix.")
+        click.echo("Nothing to fix, none of these checks failed.")
         return
     for result in failed:
         click.echo(f"{result.check_id} {result.title}")

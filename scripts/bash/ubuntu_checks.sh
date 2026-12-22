@@ -19,24 +19,24 @@ else
 fi
 
 # 4.1.2 - Ensure ufw service is configured
-echo "[4.1.2] Checking UFW firewall..."
+echo "[4.1.2] Checking the ufw firewall..."
 if ufw status 2>/dev/null | grep -q "Status: active"; then
-    echo "PASS: UFW is active"
+    echo "PASS: ufw is active"
 else
-    echo "FAIL: UFW is not active"
+    echo "FAIL: ufw is not active"
 fi
 
 # 5.4.1.1 - Ensure password expiration is configured
 echo "[5.4.1.1] Checking password expiration..."
 max_days=$(awk '$1 == "PASS_MAX_DAYS" {print $2; exit}' /etc/login.defs)
 if [ "${max_days:-0}" -gt 0 ] && [ "${max_days:-0}" -le 365 ]; then
-    echo "PASS: Password expiration is $max_days days"
+    echo "PASS: PASS_MAX_DAYS is $max_days"
 else
-    echo "FAIL: Password expiration is ${max_days:-not set} (should be 365 days or less)"
+    echo "FAIL: PASS_MAX_DAYS is ${max_days:-not set} (should be 365 or less)"
 fi
 
 # 6.2.1.1 - Ensure auditd packages are installed
-echo "[6.2.1.1] Checking auditd installation..."
+echo "[6.2.1.1] Checking the auditd package..."
 if dpkg -s auditd &>/dev/null; then
     echo "PASS: auditd is installed"
 else

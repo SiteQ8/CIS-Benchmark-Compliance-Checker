@@ -52,7 +52,7 @@ sudo .venv/bin/cis-checker audit
 # choose the formats and the folder
 sudo .venv/bin/cis-checker audit --format html --format csv --output /var/reports
 
-# print one fix for each failed check, you run them yourself
+# print one fix for each failed check, for you to run
 sudo .venv/bin/cis-checker remediate
 
 # write a report again from earlier results

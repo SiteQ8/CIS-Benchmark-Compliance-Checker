@@ -63,8 +63,8 @@ class UbuntuAuditor(BaseAuditor):
         ok = days is not None and 0 < days <= 365
         return self._result("5.4.1.1", "pass" if ok else "fail",
                             "PASS_MAX_DAYS is not set" if days is None else f"PASS_MAX_DAYS is {days}",
-                            "Set PASS_MAX_DAYS to 365 or less in /etc/login.defs. It applies to new accounts, "
-                            "use chage for the existing ones")
+                            "Set PASS_MAX_DAYS to 365 or less in /etc/login.defs for new accounts, "
+                            "and use chage for the existing ones")
 
     def check_firewall_status(self) -> CheckResult:
         """The ufw firewall is on."""

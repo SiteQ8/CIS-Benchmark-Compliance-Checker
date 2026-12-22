@@ -62,11 +62,14 @@ pre { overflow-x: auto; padding: 20px 24px; background: var(--deep); color: var(
 pre .p { color: var(--pass); }
 pre .f { color: var(--fail); }
 pre .k { color: var(--amber); }
+pre .opt { white-space: nowrap; }
+/* a long title goes on under its own beginning */
+pre .row { display: block; padding-inline-start: 15ch; text-indent: -15ch; white-space: pre-wrap; }
 
 .part { padding-top: 72px; }
 .part > p { max-width: 68ch; margin-top: 12px; color: var(--soft); }
 table { width: 100%; margin-top: 24px; border-collapse: collapse; background: var(--sheet); }
-th, td { padding: 14px 16px; border-block: 1px solid var(--line); text-align: start; vertical-align: top; }
+th, td { padding: 14px 16px; border-block: 1px solid var(--line); text-align: start; vertical-align: top; text-wrap: pretty; }
 thead th { background: var(--line); }
 tbody th { font-weight: 600; }
 td:first-child { width: 6rem; color: var(--soft); white-space: nowrap; }
@@ -90,6 +93,9 @@ footer li a { display: inline-flex; align-items: center; min-height: 32px; color
   .wrap { width: calc(100% - 32px); }
   .part { padding-top: 56px; }
   pre { padding: 16px; font-size: .8125rem; }
+  pre:not(.py) { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bar nav { width: 100%; }
+  .bar ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }
   .checks thead { display: none; }
   .checks, .checks tbody, .checks tr, .checks th, .checks td { display: block; width: auto; }
   .checks tr { padding-block: 12px; border-bottom: 1px solid var(--line); }
@@ -127,13 +133,7 @@ footer li a { display: inline-flex; align-items: center; min-height: 32px; color
 <pre tabindex="0"><span class="k">$ sudo cis-checker audit</span>
 CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0
 
-<span class="f">FAIL</span>  5.4.1.1  Ensure password expiration is configured
-<span class="f">FAIL</span>  4.1.2    Ensure ufw service is configured
-<span class="f">FAIL</span>  6.2.1.1  Ensure auditd packages are installed
-<span class="p">PASS</span>  7.1.5    Ensure access to /etc/shadow is configured
-SKIP  2.1.22   Ensure only approved services are listening
-               on a network interface
-
+<span class="row"><span class="f">FAIL</span>  5.4.1.1  Ensure password expiration is configured</span><span class="row"><span class="f">FAIL</span>  4.1.2    Ensure ufw service is configured</span><span class="row"><span class="f">FAIL</span>  6.2.1.1  Ensure auditd packages are installed</span><span class="row"><span class="p">PASS</span>  7.1.5    Ensure access to /etc/shadow is configured</span><span class="row">SKIP  2.1.22   Ensure only approved services are listening on a network interface</span>
 Score: 25.0%
 Results: ./reports/audit_results.json
 Report: ./reports/compliance_report.html</pre>
@@ -171,15 +171,16 @@ python3 -m venv .venv
       </div>
       <div>
         <h3>Audit</h3>
+        <p>The report is HTML in <code>./reports</code> unless you say otherwise.</p>
 <pre tabindex="0">sudo .venv/bin/cis-checker audit
-sudo .venv/bin/cis-checker audit --format html --format csv
-sudo .venv/bin/cis-checker audit --output /var/reports</pre>
+sudo .venv/bin/cis-checker audit <span class="opt">--format csv</span>
+sudo .venv/bin/cis-checker audit <span class="opt">--output /var/reports</span></pre>
       </div>
       <div>
         <h3>Print the fixes</h3>
-        <p>One command for each failed check. You run them, the tool does not.</p>
+        <p>One fix for each failed check. You run it, the tool does not.</p>
 <pre tabindex="0">sudo .venv/bin/cis-checker remediate
-sudo .venv/bin/cis-checker remediate --checks 4.1.2</pre>
+sudo .venv/bin/cis-checker remediate <span class="opt">--checks 4.1.2</span></pre>
       </div>
       <div class="wide" id="scripts">
         <h3>Without Python</h3>
@@ -193,7 +194,7 @@ sudo .venv/bin/cis-checker remediate --checks 4.1.2</pre>
   <section class="part" id="own">
     <h2>Your own checks</h2>
     <p>A check is a method that returns a <code>CheckResult</code>. Add one to the list and it appears in the score and in every report.</p>
-<pre tabindex="0" style="margin-top:24px">from pathlib import Path
+<pre class="py" tabindex="0" style="margin-top:24px">from pathlib import Path
 from cis_checker.auditors.base_auditor import CheckResult
 from cis_checker.auditors.ubuntu_auditor import UbuntuAuditor
 
@@ -238,7 +239,7 @@ audit.export_results('audit_results.json')</pre>
   <div class="sq-in">
     <img src="about/mark.svg" width="52" height="52" alt="">
     <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
-    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">هذه الأداة عمل مستقل لعلي العنزي ولا تمثل مركز أمن الإنترنت (CIS)، وهي تفحص خمسة إعدادات فقط ولا تغير شيئا في الخادم، فلا تشغلها إلا على خادم تملكه أو معك إذن بفحصه.</span><span data-l="en" lang="en" dir="ltr">This tool is independent work by Ali AlEnezi and does not represent the Center for Internet Security (CIS). It checks five settings only and changes nothing on the server. Run it only on servers you own or have permission to test.</span></p>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">هذه الأداة عمل مستقل لعلي العنزي ولا تمثل مركز أمن الإنترنت (CIS)، وهي تفحص خمسة إعدادات فقط ولا تغير شيئا في الخادم، واقصر تشغيلها على خادم تملكه أو معك إذن بفحصه.</span><span data-l="en" lang="en" dir="ltr">This tool is independent work by Ali AlEnezi and does not represent the Center for Internet Security (CIS). It checks five settings only and changes nothing on the server. Run it only on servers you own or have permission to test.</span></p>
     <div class="sq-go">
       <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
       <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
