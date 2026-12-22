@@ -44,6 +44,7 @@ def audit(profile, level, output, formats, verbose):
 
     os.makedirs(output, exist_ok=True)
     auditor = UbuntuAuditor(profile or system, level)
+    click.echo(f"{auditor.BENCHMARK}\n")
     for result in auditor.run_all_checks():
         show(result)
         if verbose:
@@ -95,6 +96,7 @@ def report(input_path, output_format, output_path):
 @main.command('list-items')
 def list_items():
     """List the checks."""
+    click.echo(f"{UbuntuAuditor.BENCHMARK}\n")
     for check_id, title, _ in UbuntuAuditor.CHECKS:
         click.echo(f"{check_id:<9}{title}")
 

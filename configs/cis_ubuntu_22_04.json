@@ -1,24 +1,24 @@
 {
   "profile_name": "CIS Ubuntu Linux 22.04 LTS Benchmark",
-  "version": "1.0.0",
+  "benchmark_version": "3.0.0",
   "level": 1,
   "os": "ubuntu",
   "os_version": "22.04",
   "checks": [
     {
-      "id": "1.1.1",
-      "title": "Ensure mounting of cramfs filesystems is disabled",
+      "id": "1.1.1.1",
+      "title": "Ensure cramfs kernel module is not available",
       "category": "Initial Setup",
       "severity": "medium",
       "description": "The cramfs filesystem type is a compressed read-only Linux filesystem. It is used in embedded systems.",
-      "audit_command": "lsmod | grep cramfs",
-      "expected_result": "",
-      "remediation": "echo 'install cramfs /bin/true' >> /etc/modprobe.d/cramfs.conf && rmmod cramfs"
+      "audit_command": "modprobe -n -v cramfs",
+      "expected_result": "install /bin/false",
+      "remediation": "echo 'install cramfs /bin/false' >> /etc/modprobe.d/cramfs.conf && modprobe -r cramfs"
     },
     {
-      "id": "3.5.1.1",
-      "title": "Ensure ufw is installed and enabled",
-      "category": "Network Configuration",
+      "id": "4.1.2",
+      "title": "Ensure ufw service is configured",
+      "category": "Host Based Firewall",
       "severity": "high",
       "description": "UFW provides a simple interface for managing iptables firewall rules.",
       "audit_command": "ufw status",
@@ -26,18 +26,8 @@
       "remediation": "apt install ufw && ufw enable"
     },
     {
-      "id": "4.1.1.1",
-      "title": "Ensure auditd is installed",
-      "category": "Logging and Auditing",
-      "severity": "high",
-      "description": "auditd is responsible for writing audit records to the disk.",
-      "audit_command": "dpkg -s auditd",
-      "expected_result": "Status: install ok installed",
-      "remediation": "apt install auditd audispd-plugins"
-    },
-    {
       "id": "5.4.1.1",
-      "title": "Ensure password expiration is 365 days or less",
+      "title": "Ensure password expiration is configured",
       "category": "Access Control",
       "severity": "high",
       "description": "Password expiration ensures that passwords are changed periodically.",
@@ -46,8 +36,18 @@
       "remediation": "sed -i 's/^PASS_MAX_DAYS.*/PASS_MAX_DAYS   365/' /etc/login.defs"
     },
     {
-      "id": "6.1.2",
-      "title": "Ensure permissions on /etc/shadow are configured",
+      "id": "6.2.1.1",
+      "title": "Ensure auditd packages are installed",
+      "category": "Logging and Auditing",
+      "severity": "high",
+      "description": "auditd is responsible for writing audit records to the disk. The benchmark asks for it at level 2.",
+      "audit_command": "dpkg -s auditd",
+      "expected_result": "Status: install ok installed",
+      "remediation": "apt install auditd audispd-plugins"
+    },
+    {
+      "id": "7.1.5",
+      "title": "Ensure access to /etc/shadow is configured",
       "category": "System Maintenance",
       "severity": "critical",
       "description": "The /etc/shadow file contains user password hashes.",

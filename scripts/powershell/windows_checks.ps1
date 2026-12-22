@@ -1,37 +1,29 @@
-# Windows Server CIS Benchmark Checks
+# Windows Server checks: password history and the three firewall profiles.
+# The numbers are those of the CIS Microsoft Windows Server 2022 Benchmark v5.1.0.
 # Author: Ali AlEnezi
-# Two checks for Windows Server: password history and the firewall profiles.
 
-Write-Host "Windows Server checks" -ForegroundColor Cyan
+Write-Host "Windows Server checks, numbers of the CIS Microsoft Windows Server 2022 Benchmark v5.1.0" -ForegroundColor Cyan
 Write-Host ""
 
-# 1.1.1 - Check password history
+# 1.1.1 - Enforce password history
 Write-Host "[1.1.1] Checking password history policy..." -ForegroundColor Yellow
-$pwHistory = (net accounts | Select-String "Length of password history").ToString().Split(":")[-1].Trim()
-if ([int]$pwHistory -ge 24) {
+$pwHistory = (net accounts | Select-String "Length of password history").ToString().Split(":")[-1].Trim() -as [int]
+if ($pwHistory -ge 24) {
     Write-Host "PASS: Password history is $pwHistory" -ForegroundColor Green
 } else {
-    Write-Host "FAIL: Password history is $pwHistory (should be >= 24)" -ForegroundColor Red
+    Write-Host "FAIL: Password history is $([int]$pwHistory) (should be 24 or more)" -ForegroundColor Red
 }
 
-# 2.2.1 - Check Windows Firewall
-Write-Host "[2.2.1] Checking Windows Firewall status..." -ForegroundColor Yellow
-$fwProfiles = @("Domain", "Private", "Public")
-$allEnabled = $true
-foreach ($profile in $fwProfiles) {
-    $status = (Get-NetFirewallProfile -Name $profile).Enabled
-    if ($status) {
-        Write-Host "  $profile profile is enabled" -ForegroundColor Green
+# 9.1.1, 9.2.1, 9.3.1 - Firewall state of each profile
+$firewall = [ordered]@{ "9.1.1" = "Domain"; "9.2.1" = "Private"; "9.3.1" = "Public" }
+foreach ($id in $firewall.Keys) {
+    $name = $firewall[$id]
+    Write-Host "[$id] Checking the $name firewall profile..." -ForegroundColor Yellow
+    if ((Get-NetFirewallProfile -Name $name).Enabled -eq "True") {
+        Write-Host "PASS: The $name profile is on" -ForegroundColor Green
     } else {
-        Write-Host "  $profile profile is disabled" -ForegroundColor Red
-        $allEnabled = $false
+        Write-Host "FAIL: The $name profile is off" -ForegroundColor Red
     }
-}
-
-if ($allEnabled) {
-    Write-Host "PASS: All firewall profiles are enabled" -ForegroundColor Green
-} else {
-    Write-Host "FAIL: Some firewall profiles are disabled" -ForegroundColor Red
 }
 
 Write-Host ""

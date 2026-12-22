@@ -94,12 +94,13 @@ footer li a { display: inline-flex; align-items: center; min-height: 32px; color
   .checks, .checks tbody, .checks tr, .checks th, .checks td { display: block; width: auto; }
   .checks tr { padding-block: 12px; border-bottom: 1px solid var(--line); }
   .checks th, .checks td { padding: 2px 16px; border: 0; }
+  .checks td:nth-child(3)::before { content: 'Level '; }
   footer .wrap { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
-<link rel="stylesheet" href="about/guide.css">
 <meta property="og:image" content="https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/about/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="about/guide.css">
 </head>
 <body>
 <div class="first" id="top">
@@ -124,11 +125,14 @@ footer li a { display: inline-flex; align-items: center; min-height: 32px; color
     </div>
     <figure id="sample">
 <pre tabindex="0"><span class="k">$ sudo cis-checker audit</span>
-<span class="f">FAIL</span>  5.4.1.1  Ensure password expiration is 365 days or less
-<span class="f">FAIL</span>  3.5.1.1  Ensure ufw is installed and enabled
-<span class="f">FAIL</span>  4.1.1.1  Ensure auditd is installed
-<span class="p">PASS</span>  6.1.2    Ensure permissions on /etc/shadow are configured
-SKIP  2.1.1    Ensure unnecessary services are not running
+CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0
+
+<span class="f">FAIL</span>  5.4.1.1  Ensure password expiration is configured
+<span class="f">FAIL</span>  4.1.2    Ensure ufw service is configured
+<span class="f">FAIL</span>  6.2.1.1  Ensure auditd packages are installed
+<span class="p">PASS</span>  7.1.5    Ensure access to /etc/shadow is configured
+SKIP  2.1.22   Ensure only approved services are listening
+               on a network interface
 
 Score: 25.0%
 Results: ./reports/audit_results.json
@@ -141,15 +145,15 @@ Report: ./reports/compliance_report.html</pre>
 <main class="wrap">
   <section class="part" id="checks">
     <h2>What it checks</h2>
-    <p>The numbers are the ones in the tool’s own profile. They move from one version of the benchmark to the next, so match a check by its title.</p>
+    <p>The numbers are those of the CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0. The benchmark for another version of Ubuntu can number the same checks differently, so match them there by title.</p>
     <table class="checks">
-      <thead><tr><th scope="col">No.</th><th scope="col">Check</th><th scope="col">How it decides</th></tr></thead>
+      <thead><tr><th scope="col">No.</th><th scope="col">Check</th><th scope="col">Level</th><th scope="col">How it decides</th></tr></thead>
       <tbody>
-        <tr><td>5.4.1.1</td><th scope="row">Passwords expire</th><td><code>PASS_MAX_DAYS</code> in <code>/etc/login.defs</code> is between 1 and 365</td></tr>
-        <tr><td>3.5.1.1</td><th scope="row">The firewall is on</th><td><code>ufw status</code> answers that it is active</td></tr>
-        <tr><td>4.1.1.1</td><th scope="row">Auditing is installed</th><td><code>auditd</code> has its configuration file</td></tr>
-        <tr><td>6.1.2</td><th scope="row">Password hashes are out of reach</th><td><code>/etc/shadow</code> has mode 640 or stricter</td></tr>
-        <tr><td>2.1.1</td><th scope="row">Services</th><td>Counts what is running and leaves the verdict to you, so it is always skipped</td></tr>
+        <tr><td>5.4.1.1</td><th scope="row">Passwords expire</th><td>1</td><td><code>PASS_MAX_DAYS</code> in <code>/etc/login.defs</code> is between 1 and 365</td></tr>
+        <tr><td>4.1.2</td><th scope="row">The firewall is on</th><td>1</td><td><code>ufw status</code> answers that it is active</td></tr>
+        <tr><td>6.2.1.1</td><th scope="row">Auditing is installed</th><td>2</td><td><code>auditd</code> has its configuration file</td></tr>
+        <tr><td>7.1.5</td><th scope="row">Password hashes are out of reach</th><td>1</td><td><code>/etc/shadow</code> belongs to root and has mode 640 or stricter</td></tr>
+        <tr><td>2.1.22</td><th scope="row">Only approved services listen</th><td>1</td><td>Lists the ports open to the network and leaves the verdict to you, so it is always skipped</td></tr>
       </tbody>
     </table>
   </section>
@@ -175,11 +179,11 @@ sudo .venv/bin/cis-checker audit --output /var/reports</pre>
         <h3>Print the fixes</h3>
         <p>One command for each failed check. You run them, the tool does not.</p>
 <pre tabindex="0">sudo .venv/bin/cis-checker remediate
-sudo .venv/bin/cis-checker remediate --checks 3.5.1.1</pre>
+sudo .venv/bin/cis-checker remediate --checks 4.1.2</pre>
       </div>
       <div class="wide" id="scripts">
         <h3>Without Python</h3>
-        <p>Two short scripts: five checks for Ubuntu, and for Windows Server the password history and the firewall profiles.</p>
+        <p>Two short scripts: five checks for Ubuntu, and for Windows Server the password history and the firewall profiles, numbered as in the CIS Microsoft Windows Server 2022 Benchmark v5.1.0.</p>
 <pre tabindex="0">sudo bash scripts/bash/ubuntu_checks.sh
 .\scripts\powershell\windows_checks.ps1</pre>
       </div>
@@ -234,7 +238,7 @@ audit.export_results('audit_results.json')</pre>
   <div class="sq-in">
     <img src="about/mark.svg" width="52" height="52" alt="">
     <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
-    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">هذه الأداة عمل مستقل لعلي العنزي ولا تمثل مركز أمن الإنترنت (CIS)، وهي تفحص خمسة إعدادات فقط ولا تغير شيئا في الخادم، فلا تشغلها إلا على خادم تملك إذن فحصه.</span><span data-l="en" lang="en" dir="ltr">This tool is independent work by Ali AlEnezi and does not represent the Center for Internet Security (CIS). It checks five settings only and changes nothing on the server. Run it only on servers you have permission to test.</span></p>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">هذه الأداة عمل مستقل لعلي العنزي ولا تمثل مركز أمن الإنترنت (CIS)، وهي تفحص خمسة إعدادات فقط ولا تغير شيئا في الخادم، فلا تشغلها إلا على خادم تملكه أو معك إذن بفحصه.</span><span data-l="en" lang="en" dir="ltr">This tool is independent work by Ali AlEnezi and does not represent the Center for Internet Security (CIS). It checks five settings only and changes nothing on the server. Run it only on servers you own or have permission to test.</span></p>
     <div class="sq-go">
       <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
       <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
@@ -248,7 +252,7 @@ audit.export_results('audit_results.json')</pre>
     <p class="sq-n"></p>
     <div aria-live="polite">
       <div class="sq-step" data-at="#sample" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ناتج الفحص</span><span data-l="en" lang="en" dir="ltr">What it prints</span></h2><p><span data-l="ar" lang="ar" dir="rtl">سطر لكل بند ونتيجته ثم النسبة ومكان التقرير، وهذا ناتج حقيقي من خادم لم تعدل إعداداته.</span><span data-l="en" lang="en" dir="ltr">One line for each check, then the score and where the report is. This is real output from a server as it comes.</span></p></div>
-      <div class="sq-step" data-at="#checks" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تفحصه الأداة</span><span data-l="en" lang="en" dir="ltr">The five checks</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أمام كل بند القاعدة التي يحكم بها، فتعرف لماذا نجح أو فشل.</span><span data-l="en" lang="en" dir="ltr">Beside each check is the rule it decides by, so you know why it passed or failed.</span></p></div>
+      <div class="sq-step" data-at="#checks" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تفحصه الأداة</span><span data-l="en" lang="en" dir="ltr">The five checks</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أمام كل بند القاعدة التي يحكم بها، فتعرف سبب نجاحه أو إخفاقه.</span><span data-l="en" lang="en" dir="ltr">Beside each check is the rule it decides by, so you know why it passed or failed.</span></p></div>
       <div class="sq-step" data-at="#run" hidden><h2><span data-l="ar" lang="ar" dir="rtl">التشغيل</span><span data-l="en" lang="en" dir="ltr">Running it</span></h2><p><span data-l="ar" lang="ar" dir="rtl">انسخ الأوامر بالترتيب: التثبيت، ثم الفحص، ثم أوامر الإصلاح التي تنفذها أنت.</span><span data-l="en" lang="en" dir="ltr">Copy the commands in order: install, audit, then the fixes, which you run yourself.</span></p></div>
       <div class="sq-step" data-at="#own" hidden><h2><span data-l="ar" lang="ar" dir="rtl">فحص تكتبه أنت</span><span data-l="en" lang="en" dir="ltr">A check of your own</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أضف بندا يخص خوادمك في بضعة أسطر، فيدخل في النسبة وفي التقرير.</span><span data-l="en" lang="en" dir="ltr">Add a check for your own servers in a few lines, and it joins the score and the report.</span></p></div>
     </div>

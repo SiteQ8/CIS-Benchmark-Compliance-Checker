@@ -20,15 +20,15 @@ A [report from a real run](https://siteq8.github.io/CIS-Benchmark-Compliance-Che
 
 ## What it checks
 
-| No. | Check | How it decides |
-|---|---|---|
-| 5.4.1.1 | Password expiration is 365 days or less | `PASS_MAX_DAYS` in `/etc/login.defs` is between 1 and 365 |
-| 3.5.1.1 | ufw is installed and enabled | `ufw status` answers that it is active |
-| 4.1.1.1 | auditd is installed | its configuration file exists |
-| 6.1.2 | Permissions on `/etc/shadow` | mode 640 or stricter |
-| 2.1.1 | Services | counts what is running and gives no verdict, so it is always skipped |
+| No. | Title in the benchmark | Level | How it decides |
+|---|---|---|---|
+| 5.4.1.1 | Ensure password expiration is configured | 1 | `PASS_MAX_DAYS` in `/etc/login.defs` is between 1 and 365 |
+| 4.1.2 | Ensure ufw service is configured | 1 | `ufw status` answers that it is active |
+| 6.2.1.1 | Ensure auditd packages are installed | 2 | the configuration file of auditd exists |
+| 7.1.5 | Ensure access to `/etc/shadow` is configured | 1 | root owns it, and its mode is 640 or stricter |
+| 2.1.22 | Ensure only approved services are listening on a network interface | 1 | lists the open ports and gives no verdict, so it is always skipped |
 
-The numbers are the ones in the tool's own profile. They move from one version of the benchmark to the next, so match a check by its title.
+The numbers and titles are those of the CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0. The checks run on other versions of Ubuntu too. The benchmark for another version can number them differently, so match a check there by its title.
 
 The score is the share of the checks that passed. Skipped checks are left out, and a check that could not run counts as not passed.
 
@@ -69,11 +69,13 @@ sudo bash scripts/bash/ubuntu_checks.sh          # five checks for Ubuntu
 .\scripts\powershell\windows_checks.ps1          # Windows Server: password history and firewall profiles
 ```
 
+The first follows the same benchmark, with 1.1.1.1 for the cramfs kernel module in place of 2.1.22. The second takes 1.1.1, 9.1.1, 9.2.1 and 9.3.1 from the CIS Microsoft Windows Server 2022 Benchmark v5.1.0.
+
 ## Write your own check
 
 A check is a method that returns a `CheckResult`. The [page of the tool](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/#own) has an example that runs as it is, and [examples/basic_audit.py](examples/basic_audit.py) shows the audit called from Python.
 
-The files in `configs` describe the checks as data, for Ubuntu 22.04 and Windows Server 2022. The command does not read them yet.
+The files in `configs` describe the checks as data, for Ubuntu 22.04 and Windows Server 2022, each with the version of the benchmark its numbers come from. The command does not read them yet.
 
 ## Tests
 
@@ -96,7 +98,7 @@ python3 -m pytest
 
 CIS Benchmark Compliance Checker is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a recommendation changes its number or its value, the check is corrected and run on a server first, and the book takes the tested example. It adds:
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). An example goes from the tool into the book only after it has been run on a server, and it is run again whenever a recommendation changes its number or its value. It adds:
 
 - A check that readers can run themselves to see what assurance means (chapter 5, Principles of Security Engineering and Risk)
 - An example of a server that drifts from its secure settings, and how that is caught (chapter 20, Offensive Security and Assurance)
@@ -117,7 +119,7 @@ The [About page](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/about
 
 تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
 
-حين يتغير رقم بند أو قيمته في المعيار يعدل الفحص أولا ويجرب على خادم، ثم ينقل المثال المجرب إلى الكتاب.
+لا ينقل مثال من الأداة إلى الكتاب إلا بعد تشغيله على خادم، ويعاد التشغيل كلما تغير رقم بند أو قيمته في المعيار.
 
 - أداة لتمرين التهيئة الآمنة في آخر الفصل، يجربها القارئ على خادم Ubuntu (الفصل 8، أمن الأنظمة ونقاط النهاية)
 - مثال على خادم ابتعد عن إعداداته الآمنة وكيف يكشف ذلك (الفصل 8، أمن الأنظمة ونقاط النهاية)

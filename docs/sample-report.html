@@ -33,7 +33,8 @@ a { color: inherit; }
 <header><div class="wrap">
   <div>
     <h1>Benchmark report</h1>
-    <p>ubuntu_24_04, level 1, 2026-12-22 13:16</p>
+    <p>ubuntu_24_04, level 1, 2026-12-22 17:07</p>
+    <p>Numbers and titles from the CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0</p>
   </div>
   <p><span class="score">25%</span> of the checks passed</p>
 </div></header>
@@ -44,31 +45,31 @@ a { color: inherit; }
     <tbody>
     <tr>
       <td>5.4.1.1</td>
-      <td><p>Ensure password expiration is 365 days or less</p><p>PASS_MAX_DAYS is 99999</p><p>Fix: <code>Set PASS_MAX_DAYS to 365 or less in /etc/login.defs. It applies to new accounts, use chage for the existing ones</code></p></td>
+      <td><p>Ensure password expiration is configured</p><p>PASS_MAX_DAYS is 99999</p><p>Fix: <code>Set PASS_MAX_DAYS to 365 or less in /etc/login.defs. It applies to new accounts, use chage for the existing ones</code></p></td>
       <td class="severity">high</td>
       <td class="state fail">fail</td>
     </tr>
     <tr>
-      <td>3.5.1.1</td>
-      <td><p>Ensure ufw is installed and enabled</p><p>ufw is not installed</p><p>Fix: <code>sudo apt install ufw &amp;&amp; sudo ufw enable</code></p></td>
+      <td>4.1.2</td>
+      <td><p>Ensure ufw service is configured</p><p>ufw is not installed</p><p>Fix: <code>sudo apt install ufw &amp;&amp; sudo ufw enable</code></p></td>
       <td class="severity">high</td>
       <td class="state fail">fail</td>
     </tr>
     <tr>
-      <td>4.1.1.1</td>
-      <td><p>Ensure auditd is installed</p><p>auditd is not installed</p><p>Fix: <code>sudo apt install auditd</code></p></td>
+      <td>6.2.1.1</td>
+      <td><p>Ensure auditd packages are installed</p><p>auditd is not installed</p><p>Fix: <code>sudo apt install auditd</code></p></td>
       <td class="severity">medium</td>
       <td class="state fail">fail</td>
     </tr>
     <tr>
-      <td>6.1.2</td>
-      <td><p>Ensure permissions on /etc/shadow are configured</p><p>The mode of /etc/shadow is 640</p></td>
+      <td>7.1.5</td>
+      <td><p>Ensure access to /etc/shadow is configured</p><p>The mode of /etc/shadow is 640 and root owns it</p></td>
       <td class="severity">high</td>
       <td class="state pass">pass</td>
     </tr>
     <tr>
-      <td>2.1.1</td>
-      <td><p>Ensure unnecessary services are not running</p><p>0 services are running. Review them by hand: systemctl list-units --type=service --state=running</p></td>
+      <td>2.1.22</td>
+      <td><p>Ensure only approved services are listening on a network interface</p><p>No port is open to the network</p></td>
       <td class="severity">medium</td>
       <td class="state skip">skip</td>
     </tr>

@@ -16,16 +16,32 @@ def max_days(login_defs: str):
     return int(found[1]) if found else None
 
 
+def open_ports(table: str, state: str):
+    """Ports of the sockets in that state, from the text of /proc/net/tcp and its like. Loopback is left out."""
+    ports = set()
+    for line in table.splitlines()[1:]:
+        fields = line.split()
+        address, port = fields[1].rsplit(':', 1)
+        loopback = address == '0' * 24 + '01000000' or (
+            address.endswith('7F') and (len(address) == 8 or address.startswith('0' * 16 + 'FFFF0000')))
+        if fields[3] == state and not loopback:
+            ports.add(int(port, 16))
+    return ports
+
+
 class UbuntuAuditor(BaseAuditor):
     """Ubuntu-specific CIS Benchmark auditor."""
 
+    # the edition the numbers and titles below were read from
+    BENCHMARK = "CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0"
+
     # number, title and severity of each check, in the order they run
     CHECKS = [
-        ("5.4.1.1", "Ensure password expiration is 365 days or less", "high"),
-        ("3.5.1.1", "Ensure ufw is installed and enabled", "high"),
-        ("4.1.1.1", "Ensure auditd is installed", "medium"),
-        ("6.1.2", "Ensure permissions on /etc/shadow are configured", "high"),
-        ("2.1.1", "Ensure unnecessary services are not running", "medium"),
+        ("5.4.1.1", "Ensure password expiration is configured", "high"),
+        ("4.1.2", "Ensure ufw service is configured", "high"),
+        ("6.2.1.1", "Ensure auditd packages are installed", "medium"),
+        ("7.1.5", "Ensure access to /etc/shadow is configured", "high"),
+        ("2.1.22", "Ensure only approved services are listening on a network interface", "medium"),
     ]
 
     def __init__(self, profile: str = "ubuntu_22_04", level: int = 1):
@@ -55,36 +71,44 @@ class UbuntuAuditor(BaseAuditor):
         try:
             result = subprocess.run(['ufw', 'status'], capture_output=True, text=True)
         except FileNotFoundError:
-            return self._result("3.5.1.1", "fail", "ufw is not installed", "sudo apt install ufw && sudo ufw enable")
+            return self._result("4.1.2", "fail", "ufw is not installed", "sudo apt install ufw && sudo ufw enable")
         if 'need to be root' in result.stdout + result.stderr:
-            return self._result("3.5.1.1", "error", "ufw answers only to root, so run the audit with sudo")
+            return self._result("4.1.2", "error", "ufw answers only to root, so run the audit with sudo")
         active = 'Status: active' in result.stdout
-        return self._result("3.5.1.1", "pass" if active else "fail", "ufw is active" if active else "ufw is not active",
+        return self._result("4.1.2", "pass" if active else "fail", "ufw is active" if active else "ufw is not active",
                             "sudo ufw enable (allow SSH first when you are connected over it)")
 
     def check_audit_logging(self) -> CheckResult:
         """auditd is installed."""
         installed = os.path.exists('/etc/audit/auditd.conf')
-        return self._result("4.1.1.1", "pass" if installed else "fail",
+        return self._result("6.2.1.1", "pass" if installed else "fail",
                             "auditd is installed" if installed else "auditd is not installed", "sudo apt install auditd")
 
     def check_file_permissions(self) -> CheckResult:
         """The password hashes are out of reach."""
         try:
-            mode = stat.S_IMODE(os.stat('/etc/shadow').st_mode)
+            info = os.stat('/etc/shadow')
         except OSError as e:
-            return self._result("6.1.2", "error", f"/etc/shadow could not be examined: {e}")
+            return self._result("7.1.5", "error", f"/etc/shadow could not be examined: {e}")
+        mode = stat.S_IMODE(info.st_mode)
         # Ubuntu ships it as 640 for root and the shadow group, which its password helper needs, so 640 or stricter passes
-        return self._result("6.1.2", "fail" if mode & ~0o640 else "pass", f"The mode of /etc/shadow is {mode:03o}",
+        ok = info.st_uid == 0 and not mode & ~0o640
+        return self._result("7.1.5", "pass" if ok else "fail",
+                            f"The mode of /etc/shadow is {mode:03o} and {'root owns it' if info.st_uid == 0 else 'root does not own it'}",
                             "sudo chown root:shadow /etc/shadow && sudo chmod 640 /etc/shadow")
 
     def check_service_configuration(self) -> CheckResult:
-        """Count the running services. There is no baseline to compare them with yet, so the check gives no verdict."""
-        try:
-            result = subprocess.run(['systemctl', 'list-units', '--type=service', '--state=running', '--no-legend'],
-                                    capture_output=True, text=True)
-            found = f"{len(result.stdout.splitlines())} services are running"
-        except OSError as e:
-            found = f"The services could not be listed: {e}"
-        return self._result("2.1.1", "skip",
-                            f"{found}. Review them by hand: systemctl list-units --type=service --state=running")
+        """List the ports that are open to the network. Only you know which are approved, so the check gives no verdict."""
+        found = []
+        for name, state in (('TCP', '0A'), ('UDP', '07')):  # 0A is a TCP socket that listens, 07 a UDP socket that waits
+            ports = set()
+            for version in ('', '6'):
+                try:
+                    with open(f'/proc/net/{name.lower()}{version}', 'r') as f:
+                        ports |= open_ports(f.read(), state)
+                except OSError:
+                    continue
+            if ports:
+                found.append(f"{name} {', '.join(map(str, sorted(ports)))}")
+        return self._result("2.1.22", "skip", f"Open to the network: {' and '.join(found)}. "
+                            "See the program behind each port: sudo ss -plntu" if found else "No port is open to the network")

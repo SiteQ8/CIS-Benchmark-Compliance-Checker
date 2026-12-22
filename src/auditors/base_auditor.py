@@ -37,6 +37,8 @@ class CheckResult:
 class BaseAuditor(ABC):
     """Abstract base class for OS-specific auditors."""
 
+    BENCHMARK = ""  # the edition the numbers of the checks were read from
+
     def __init__(self, profile: str, level: int = 1):
         self.profile = profile
         self.level = level
@@ -88,6 +90,7 @@ class BaseAuditor(ABC):
         """Export results to JSON file."""
         data = {
             "profile": self.profile,
+            "benchmark": self.BENCHMARK,
             "level": self.level,
             "compliance_score": self.get_compliance_score(),
             "total_checks": len(self.results),

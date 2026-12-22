@@ -44,6 +44,9 @@ a { color: inherit; }
   <div>
     <h1>Benchmark report</h1>
     <p>{{ profile }}, level {{ level }}, {{ timestamp }}</p>
+    {%- if benchmark %}
+    <p>Numbers and titles from the {{ benchmark }}</p>
+    {%- endif %}
   </div>
   <p><span class="score">{{ compliance_score }}%</span> of the checks passed</p>
 </div></header>
@@ -79,6 +82,7 @@ class HTMLReporter:
         """Write the report of one audit and return its path."""
         html_content = self.template.render(
             profile=audit_data.get("profile", "Unknown"),
+            benchmark=audit_data.get("benchmark", ""),
             level=audit_data.get("level", 1),
             timestamp=(audit_data.get("timestamp") or datetime.now().isoformat())[:16].replace("T", " "),
             compliance_score=round(audit_data.get("compliance_score", 0)),

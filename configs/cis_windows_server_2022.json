@@ -1,6 +1,6 @@
 {
   "profile_name": "CIS Microsoft Windows Server 2022 Benchmark",
-  "version": "1.0.0",
+  "benchmark_version": "5.1.0",
   "level": 1,
   "os": "windows",
   "os_version": "2022",
@@ -13,17 +13,37 @@
       "description": "This policy setting determines the number of unique new passwords.",
       "audit_command": "net accounts",
       "expected_result": "Length of password history maintained: 24",
-      "remediation": "secedit /configure /db %windir%\security\database\secedit.sdb /cfg password_policy.inf"
+      "remediation": "net accounts /uniquepw:24"
     },
     {
-      "id": "2.2.1",
-      "title": "Ensure 'Windows Firewall' is enabled",
+      "id": "9.1.1",
+      "title": "Ensure 'Windows Firewall: Domain: Firewall state' is set to 'On (recommended)'",
       "category": "Windows Firewall",
       "severity": "critical",
-      "description": "Windows Firewall must be enabled to protect against network threats.",
-      "audit_command": "netsh advfirewall show allprofiles",
+      "description": "The firewall filters the traffic of a connection that uses the domain profile.",
+      "audit_command": "netsh advfirewall show domainprofile state",
       "expected_result": "State ON",
-      "remediation": "netsh advfirewall set allprofiles state on"
+      "remediation": "netsh advfirewall set domainprofile state on"
+    },
+    {
+      "id": "9.2.1",
+      "title": "Ensure 'Windows Firewall: Private: Firewall state' is set to 'On (recommended)'",
+      "category": "Windows Firewall",
+      "severity": "critical",
+      "description": "The firewall filters the traffic of a connection that uses the private profile.",
+      "audit_command": "netsh advfirewall show privateprofile state",
+      "expected_result": "State ON",
+      "remediation": "netsh advfirewall set privateprofile state on"
+    },
+    {
+      "id": "9.3.1",
+      "title": "Ensure 'Windows Firewall: Public: Firewall state' is set to 'On (recommended)'",
+      "category": "Windows Firewall",
+      "severity": "critical",
+      "description": "The firewall filters the traffic of a connection that uses the public profile.",
+      "audit_command": "netsh advfirewall show publicprofile state",
+      "expected_result": "State ON",
+      "remediation": "netsh advfirewall set publicprofile state on"
     }
   ]
 }

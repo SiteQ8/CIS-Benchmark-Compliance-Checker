@@ -3,13 +3,17 @@ Unit tests for the auditor and the command line.
 """
 
 import json
+import re
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
 from src.auditors.base_auditor import CheckResult
-from src.auditors.ubuntu_auditor import UbuntuAuditor, max_days
+from src.auditors.ubuntu_auditor import UbuntuAuditor, max_days, open_ports
 from src.cli import main
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_check_result_creation():
@@ -56,6 +60,37 @@ def test_compliance_score_calculation():
 ])
 def test_max_days(text, days):
     assert max_days(text) == days
+
+
+def test_open_ports_leaves_loopback_and_other_states_out():
+    table = """  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
+   0: 00000000:0016 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 1 1
+   1: 0100007F:1F90 00000000:0000 0A 00000000:00000000 00:00000000 00000000     0        0 2 1
+   2: 0500000A:C350 0600000A:01BB 01 00000000:00000000 00:00000000 00000000     0        0 3 1
+"""
+    assert open_ports(table, "0A") == {22}
+    table6 = """  sl  local_address                         remote_address                        st tx_queue rx_queue
+   0: 00000000000000000000000000000000:0050 00000000000000000000000000000000:0000 0A 00000000:00000000
+   1: 00000000000000000000000001000000:0019 00000000000000000000000000000000:0000 0A 00000000:00000000
+   2: 0000000000000000FFFF00000100007F:0CEA 00000000000000000000000000000000:0000 0A 00000000:00000000
+"""
+    assert open_ports(table6, "0A") == {80}
+
+
+def test_numbers_are_the_same_everywhere():
+    """The README, the page, the data file and the script write the numbers and titles of the tool."""
+    checks = {number: title for number, title, _ in UbuntuAuditor.CHECKS}
+    readme, page = (ROOT / "README.md").read_text(encoding="utf-8"), (ROOT / "docs/index.html").read_text(encoding="utf-8")
+    script = (ROOT / "scripts/bash/ubuntu_checks.sh").read_text(encoding="utf-8")
+    for text in (readme, page, script):
+        assert UbuntuAuditor.BENCHMARK in text
+    assert dict(re.findall(r"^\| ([\d.]+) \| (.+?) \| \d \|", readme.replace("`", ""), re.M)) == checks
+    assert re.findall(r"<tr><td>([\d.]+)</td>", page) == list(checks)
+    data = json.loads((ROOT / "configs/cis_ubuntu_22_04.json").read_text(encoding="utf-8"))
+    assert f"{data['profile_name']} v{data['benchmark_version']}" == UbuntuAuditor.BENCHMARK
+    written = {c["id"]: c["title"] for c in data["checks"]}
+    assert dict(re.findall(r"^# ([\d.]+) - (.+)$", script, re.M)) == written
+    assert {n: t for n, t in written.items() if n in checks} == {n: t for n, t in checks.items() if n in written}
 
 
 def test_every_check_runs_and_is_listed():
