@@ -4,6 +4,7 @@ Ubuntu Linux CIS Benchmark auditor.
 
 import os
 import re
+import stat
 import subprocess
 
 from .base_auditor import BaseAuditor, CheckResult
@@ -70,11 +71,12 @@ class UbuntuAuditor(BaseAuditor):
     def check_file_permissions(self) -> CheckResult:
         """The password hashes are out of reach."""
         try:
-            mode = oct(os.stat('/etc/shadow').st_mode)[-3:]
+            mode = stat.S_IMODE(os.stat('/etc/shadow').st_mode)
         except OSError as e:
             return self._result("6.1.2", "error", f"/etc/shadow could not be examined: {e}")
-        return self._result("6.1.2", "pass" if mode == '000' else "fail", f"The mode of /etc/shadow is {mode}",
-                            "Run: sudo chmod 000 /etc/shadow")
+        # Ubuntu ships it as 640 for root and the shadow group, which its password helper needs, so 640 or stricter passes
+        return self._result("6.1.2", "fail" if mode & ~0o640 else "pass", f"The mode of /etc/shadow is {mode:03o}",
+                            "Run: sudo chown root:shadow /etc/shadow && sudo chmod 640 /etc/shadow")
 
     def check_service_configuration(self) -> CheckResult:
         """Count the running services. There is no baseline to compare them with yet, so the check gives no verdict."""

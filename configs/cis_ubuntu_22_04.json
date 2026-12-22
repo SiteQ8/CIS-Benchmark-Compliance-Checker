@@ -52,8 +52,8 @@
       "severity": "critical",
       "description": "The /etc/shadow file contains user password hashes.",
       "audit_command": "stat /etc/shadow",
-      "expected_result": "Access: (0000/----------)",
-      "remediation": "chmod 000 /etc/shadow"
+      "expected_result": "Access: (0640/-rw-r-----)",
+      "remediation": "chown root:shadow /etc/shadow && chmod 640 /etc/shadow"
     }
   ]
 }

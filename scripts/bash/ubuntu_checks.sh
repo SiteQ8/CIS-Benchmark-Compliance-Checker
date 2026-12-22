@@ -42,7 +42,7 @@ fi
 # 6.1.2 - Check /etc/shadow permissions
 echo "[6.1.2] Checking /etc/shadow permissions..."
 perms=$(stat -c %a /etc/shadow)
-if [ "$perms" = "000" ] || [ "$perms" = "600" ]; then
+if [ $(( 0$perms & ~0640 )) -eq 0 ]; then
     echo "PASS: /etc/shadow has correct permissions ($perms)"
 else
     echo "FAIL: /etc/shadow has incorrect permissions ($perms)"
