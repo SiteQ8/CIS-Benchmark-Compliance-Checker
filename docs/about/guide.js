@@ -15,8 +15,14 @@
   /* ---------- language ---------- */
   var picked = '';
   function pageLang() { return picked || ((root.lang || '').slice(0, 2) === 'ar' ? 'ar' : 'en'); }
+  var first = 'en';      // the language of about/ itself, the other one is a folder in it
   function dress() {
     var ar = pageLang() === 'ar';
+    all('a.sq-l[href*="about/"]').forEach(function (a) {
+      var home = a.getAttribute('href').replace(/about\/(ar\/|en\/)?$/, 'about/');
+      var here = root.lang.slice(0, 2) === 'ar' ? 'ar' : 'en';
+      a.setAttribute('href', home + (here === first ? '' : here + '/'));
+    });
     all('.sq').forEach(function (n) {
       n.dir = ar ? 'rtl' : 'ltr';
       if (picked) n.setAttribute('data-lang', picked);

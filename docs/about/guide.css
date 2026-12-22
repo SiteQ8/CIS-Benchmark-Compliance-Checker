@@ -31,7 +31,7 @@ html[lang^='ar'] .sq:not([data-lang]) [data-l='en'], .sq[data-lang='ar'] [data-l
 
 /* the notice */
 .sq-notice, .sq-tour { border: 0; padding: 0; }
-.sq-notice { width: min(540px, calc(100vw - 32px)); max-width: none; max-height: calc(100svh - 32px); margin: auto; overflow-y: auto; background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; }
+.sq-notice { width: min(540px, calc(100% - 32px)); max-width: none; max-height: calc(100svh - 32px); margin: auto; overflow-y: auto; background: var(--bg); border: 1px solid var(--edge); border-radius: 6px; }
 .sq-notice::backdrop { background: var(--shade); }
 .sq-in { display: grid; gap: 14px; justify-items: start; padding: clamp(22px, 5vw, 36px); }
 .sq-in > img { display: block; width: 52px; height: 52px; }
@@ -47,6 +47,7 @@ html[lang^='ar'] .sq:not([data-lang]) [data-l='en'], .sq[data-lang='ar'] [data-l
 .sq-card.up { inset-block: 16px auto; }
 .sq .sq-n { font-size: .875rem; color: var(--soft); direction: ltr; width: fit-content; }
 .sq-card .sq-go { margin-top: 12px; }
+[data-next] :is(.more, .last) { all: unset; }      /* a page can have classes of the same names */
 [data-next] .last, [data-next].done .more { display: none; }
 [data-next].done .last { display: inline; }
 

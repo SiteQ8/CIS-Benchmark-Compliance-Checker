@@ -55,8 +55,11 @@ p { text-wrap: pretty; }
 .head { overflow: hidden; }
 .head .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr); gap: 56px; align-items: center; min-height: min(720px, 100svh - 78px); padding-block: 56px; }
 .say { display: grid; gap: 24px; justify-items: start; }
-h1 { font-size: clamp(2.75rem, 1.4rem + 3.7vw, 4.75rem); line-height: 1.2; color: var(--accent-ink); overflow-wrap: anywhere; }
-:lang(en) h1 { font-size: clamp(2.5rem, 1.4rem + 2.9vw, 4rem); letter-spacing: -.02em; }
+h1 { font-size: clamp(2.75rem, 1.4rem + 3.7vw, 4.75rem); line-height: 1.3; color: var(--accent-ink); overflow-wrap: break-word; }
+h1 .name { white-space: nowrap; }
+:lang(en) h1 { font-size: clamp(2.5rem, 1.4rem + 2.9vw, 4rem); line-height: 1.15; letter-spacing: -.02em; }
+h1.long, :lang(en) h1.long { font-size: clamp(2.125rem, 1.2rem + 2.5vw, 3.25rem); }
+h1.longer, :lang(en) h1.longer { font-size: clamp(1.75rem, 1.1rem + 1.7vw, 2.5rem); }
 .lead { max-width: 27em; font-size: clamp(1.125rem, 1rem + .55vw, 1.375rem); line-height: 1.7; }
 :lang(ar) .lead { line-height: 1.85; }
 .lead + .lead { color: var(--soft); font-size: 1.0625rem; }
@@ -82,7 +85,7 @@ h1 { font-size: clamp(2.75rem, 1.4rem + 3.7vw, 4.75rem); line-height: 1.2; color
 .adds-head { margin-bottom: 36px; }
 .adds-head p { margin-top: 8px; max-width: 72ch; color: var(--soft); }
 .flow { --row: 38px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(90px, 200px) minmax(0, 1.12fr); }
-:lang(en) .flow { grid-template-columns: minmax(0, 1fr) minmax(90px, 200px) minmax(0, 1.24fr); }
+:lang(en) .flow { grid-template-columns: minmax(0, 1fr) minmax(80px, 150px) minmax(0, 1.42fr); }
 .flow-h { grid-column: 3; grid-row: 1; padding-bottom: 16px; font-size: .875rem; }
 .flow .flow-h a { color: var(--soft); }
 .flow-adds { grid-column: 1; grid-row: 2; display: grid; grid-auto-rows: minmax(0, 1fr); }
@@ -96,6 +99,7 @@ h1 { font-size: clamp(2.75rem, 1.4rem + 3.7vw, 4.75rem); line-height: 1.2; color
 [dir='rtl'] .flow-lines { transform: scaleX(-1); }
 .flow-toc { grid-column: 3; grid-row: 2; display: grid; grid-auto-rows: var(--row); }
 .flow-toc.n23 { --row: 34px; }
+.flow-toc.n23 > li { font-size: .875rem; }
 .flow-toc > li { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center; padding-inline: 24px 12px; font-size: .9375rem; line-height: 1.3; color: var(--soft); }
 .flow-toc .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .flow-toc .on { border-block: 1px solid var(--bg); background: var(--raised); color: var(--ink); font-weight: 600; }
