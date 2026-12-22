@@ -55,18 +55,18 @@ class UbuntuAuditor(BaseAuditor):
         try:
             result = subprocess.run(['ufw', 'status'], capture_output=True, text=True)
         except FileNotFoundError:
-            return self._result("3.5.1.1", "fail", "ufw is not installed", "Run: sudo apt install ufw && sudo ufw enable")
+            return self._result("3.5.1.1", "fail", "ufw is not installed", "sudo apt install ufw && sudo ufw enable")
         if 'need to be root' in result.stdout + result.stderr:
             return self._result("3.5.1.1", "error", "ufw answers only to root, so run the audit with sudo")
         active = 'Status: active' in result.stdout
         return self._result("3.5.1.1", "pass" if active else "fail", "ufw is active" if active else "ufw is not active",
-                            "Run: sudo ufw enable (allow SSH first when you are connected over it)")
+                            "sudo ufw enable (allow SSH first when you are connected over it)")
 
     def check_audit_logging(self) -> CheckResult:
         """auditd is installed."""
         installed = os.path.exists('/etc/audit/auditd.conf')
         return self._result("4.1.1.1", "pass" if installed else "fail",
-                            "auditd is installed" if installed else "auditd is not installed", "Run: sudo apt install auditd")
+                            "auditd is installed" if installed else "auditd is not installed", "sudo apt install auditd")
 
     def check_file_permissions(self) -> CheckResult:
         """The password hashes are out of reach."""
@@ -76,7 +76,7 @@ class UbuntuAuditor(BaseAuditor):
             return self._result("6.1.2", "error", f"/etc/shadow could not be examined: {e}")
         # Ubuntu ships it as 640 for root and the shadow group, which its password helper needs, so 640 or stricter passes
         return self._result("6.1.2", "fail" if mode & ~0o640 else "pass", f"The mode of /etc/shadow is {mode:03o}",
-                            "Run: sudo chown root:shadow /etc/shadow && sudo chmod 640 /etc/shadow")
+                            "sudo chown root:shadow /etc/shadow && sudo chmod 640 /etc/shadow")
 
     def check_service_configuration(self) -> CheckResult:
         """Count the running services. There is no baseline to compare them with yet, so the check gives no verdict."""

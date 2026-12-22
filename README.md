@@ -1,97 +1,134 @@
+<!-- logo -->
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
+    <img src="docs/about/logo.svg" height="84" alt="CIS Benchmark Compliance Checker">
+  </picture>
+</p>
+<!-- /logo -->
+
 # CIS Benchmark Compliance Checker
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Python](https://img.shields.io/badge/python-3.8%2B-blue.svg)
-![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.8 or later](https://img.shields.io/badge/python-3.8%2B-blue.svg)
 
-> **Automated CIS Benchmark compliance auditing and remediation tool for Ubuntu, RHEL, Amazon Linux, Windows Server, and macOS**
+A small Python command that checks five settings of an Ubuntu server against the CIS Benchmark, scores them and writes a report in HTML, JSON or CSV. It reads the settings and changes nothing. Use it to see how a benchmark check works, and as a base for checks of your own.
 
-## Overview
+![The page of the tool, with the output of an audit on an Ubuntu container](docs/about/shot-en.webp)
 
-CIS Benchmark Compliance Checker is a security automation tool that helps organizations maintain compliance with Center for Internet Security (CIS) benchmarks across multiple operating systems.
+A [report from a real run](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/sample-report.html) is on the [page of the tool](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/).
 
-### Key Features
+## What it checks
 
-✅ **Multi-Platform Support**: Ubuntu, RHEL, Amazon Linux, Windows Server, macOS  
-✅ **Automated Auditing**: Run hundreds of CIS benchmark checks in minutes  
-✅ **Smart Remediation**: Fix non-compliant configurations with rollback support  
-✅ **Rich Reporting**: Generate HTML, JSON, and CSV reports with interactive dashboards  
-✅ **Customizable Profiles**: Adapt checks to your organizational requirements  
-✅ **CI/CD Integration**: Easily integrate into automated pipelines  
+| No. | Check | How it decides |
+|---|---|---|
+| 5.4.1.1 | Password expiration is 365 days or less | `PASS_MAX_DAYS` in `/etc/login.defs` is between 1 and 365 |
+| 3.5.1.1 | ufw is installed and enabled | `ufw status` answers that it is active |
+| 4.1.1.1 | auditd is installed | its configuration file exists |
+| 6.1.2 | Permissions on `/etc/shadow` | mode 640 or stricter |
+| 2.1.1 | Services | counts what is running and gives no verdict, so it is always skipped |
 
-## Quick Start
+The numbers are the ones in the tool's own profile. They move from one version of the benchmark to the next, so match a check by its title.
 
-### Installation
+The score is the share of the checks that passed. Skipped checks are left out, and a check that could not run counts as not passed.
+
+## Install
 
 ```bash
-# Clone the repository
 git clone https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker.git
 cd CIS-Benchmark-Compliance-Checker
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Run setup
-python setup.py install
+python3 -m venv .venv
+.venv/bin/pip install .
 ```
 
-### Basic Usage
+## Use
+
+Run it with `sudo`, because ufw answers only to root.
 
 ```bash
-# Run a compliance audit
-python -m cis_checker audit --os ubuntu --level 1
+# run the checks and write ./reports/compliance_report.html and audit_results.json
+sudo .venv/bin/cis-checker audit
 
-# Generate HTML report
-python -m cis_checker report --format html --output ./reports
+# choose the formats and the folder
+sudo .venv/bin/cis-checker audit --format html --format csv --output /var/reports
 
-# Apply remediation (with backup)
-python -m cis_checker remediate --profile ubuntu_22_04 --backup
+# print one fix for each failed check, you run them yourself
+sudo .venv/bin/cis-checker remediate
 
-# Dry run to see what would change
-python -m cis_checker remediate --dry-run
+# write a report again from earlier results
+.venv/bin/cis-checker report --input reports/audit_results.json --format csv
+
+# list the checks
+.venv/bin/cis-checker list-items
 ```
 
-## Supported Platforms
+Two scripts do without Python:
 
-| Operating System | Versions | CIS Benchmark Version |
-|-----------------|----------|----------------------|
-| Ubuntu Linux | 20.04, 22.04, 24.04 | v1.0.0 - v2.0.0 |
-| RHEL | 8, 9 | v2.0.0 - v3.0.0 |
-| Amazon Linux | 2, 2023 | v3.0.0 |
-| Windows Server | 2019, 2022 | v2.0.0 - v3.0.0 |
-| macOS | 13, 14 | v4.0.0 - v5.0.0 |
+```bash
+sudo bash scripts/bash/ubuntu_checks.sh          # five checks for Ubuntu
+.\scripts\powershell\windows_checks.ps1          # Windows Server: password history and firewall profiles
+```
 
-## Security Categories Checked
+## Write your own check
 
-1. **Initial Setup**: Filesystem, boot settings, mandatory access control
-2. **Services**: System services, special purpose services, service clients
-3. **Network Configuration**: Firewall, network parameters, protocol security
-4. **Logging & Auditing**: System accounting, log configuration, audit rules
-5. **Access Control**: PAM, SSH, user accounts, authentication
-6. **System Maintenance**: File permissions, system file integrity
+A check is a method that returns a `CheckResult`. The [page of the tool](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/#own) has an example that runs as it is, and [examples/basic_audit.py](examples/basic_audit.py) shows the audit called from Python.
 
-## Documentation
+The files in `configs` describe the checks as data, for Ubuntu 22.04 and Windows Server 2022. The command does not read them yet.
 
-Documentation is available at: **https://siteq8.github.io/CIS-Benchmark-Compliance-Checker**
+## Tests
 
-## Contributing
+```bash
+pip install -r requirements-dev.txt
+python3 -m pytest
+```
 
-Contributions are welcome! Please read our [Contributing Guide](CONTRIBUTING.md) for details.
+## Limits
 
-## Security
+- It is not a full assessment. A benchmark has hundreds of recommendations and this tool looks at five.
+- The Python command covers Ubuntu only.
+- For the text of a benchmark, use the documents that [CIS](https://www.cisecurity.org/cis-benchmarks) publishes. This project is independent and not affiliated with CIS.
+- Run it only on servers you are allowed to test, and try every fix on a test machine first.
 
-Please report security vulnerabilities to site@hotmail.com. See [SECURITY.md](SECURITY.md) for details.
+<!-- about -->
+## The author and the book
+
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+
+CIS Benchmark Compliance Checker is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+
+Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). When a recommendation changes its number or its value, the check is corrected and run on a server first, and the book takes the tested example. It adds:
+
+- A check that readers can run themselves to see what assurance means (chapter 5, Principles of Security Engineering and Risk)
+- An example of a server that drifts from its secure settings, and how that is caught (chapter 20, Offensive Security and Assurance)
+
+The [About page](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/about/) shows where each of these lands in the book.
+
+<br clear="both">
+
+<div dir="rtl">
+
+## عن الأداة والكتاب
+
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+
+أمر صغير بلغة بايثون يفحص خمسة إعدادات في خادم Ubuntu وفق معيار CIS للتهيئة الآمنة ويكتب تقريرا بالنتيجة.
+
+أعدها [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+
+تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+
+حين يتغير رقم بند أو قيمته في المعيار يعدل الفحص أولا ويجرب على خادم، ثم ينقل المثال المجرب إلى الكتاب.
+
+- أداة لتمرين التهيئة الآمنة في آخر الفصل، يجربها القارئ على خادم Ubuntu (الفصل 8، أمن الأنظمة ونقاط النهاية)
+- مثال على خادم ابتعد عن إعداداته الآمنة وكيف يكشف ذلك (الفصل 8، أمن الأنظمة ونقاط النهاية)
+
+في [صفحة عن الأداة](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/about/ar/) موضع كل إضافة من فصول الكتاب.
+
+<br clear="both">
+
+</div>
+<!-- /about -->
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Contact
-
-- **Author**: SiteQ8
-- **Email**: site@hotmail.com
-- **GitHub**: [@SiteQ8](https://github.com/SiteQ8)
-
----
-
-**Disclaimer**: This tool is provided as-is for security assessment purposes. Always test in a non-production environment first.
+MIT. See [LICENSE](LICENSE).

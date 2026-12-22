@@ -1,331 +1,265 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CIS Benchmark Compliance Checker - Documentation</title>
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIS Benchmark Compliance Checker for Ubuntu</title>
+<meta name="description" content="A small Python command that runs five checks from the CIS Benchmark on an Ubuntu server, scores them and writes a report in HTML, JSON or CSV.">
+<link rel="icon" type="image/svg+xml" href="about/mark.svg">
+<style>
+@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-latin-400.woff2') format('woff2'); }
+@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-latin-600.woff2') format('woff2'); }
+:root {
+  --night: #2d3047;
+  --deep: #232639;
+  --on: #f5f5fa;
+  --on-soft: #c3c6d8;
+  --night-line: #4a4e6b;
+  --amber: #ffb454;
+  --amber-on: #2a2110;
+  --pass: #8ddcae;
+  --fail: #ff9d8a;
+  --page: #f6f6f9;
+  --sheet: #fefefe;
+  --ink: #1f2233;
+  --soft: #555970;
+  --line: #d9dae3;
+  --font: 'Alexandria', system-ui, 'Segoe UI', sans-serif;
+  --code: ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 24px; }
+html, body { overflow-x: clip; }
+body { background: var(--page); color: var(--ink); font: 400 1rem/1.65 var(--font); }
+ul { list-style: none; }
+h1, h2, h3 { font-weight: 600; line-height: 1.3; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
+h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, 3.125rem); }
+h2 { font-size: 1.625rem; }
+h3 { font-size: 1.0625rem; }
+p { text-wrap: pretty; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .3em; }
+code, pre { font-family: var(--code); }
+code { font-size: .9375em; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+.wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
+
+.first { background: var(--night); color: var(--on); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding-block: 16px; border-bottom: 1px solid var(--night-line); }
+.name { display: flex; align-items: center; gap: 12px; font-weight: 600; text-decoration: none; }
+.name img { width: 44px; height: 44px; }
+.bar ul { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.link { display: inline-flex; align-items: center; min-height: 44px; border: 0; background: none; color: var(--on-soft); font: inherit; font-size: .9375rem; text-decoration: none; cursor: pointer; }
+.link:active { color: var(--on); }
+.open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr); gap: 48px; align-items: center; padding-block: 72px 80px; }
+.open p { max-width: 34em; margin-top: 20px; color: var(--on-soft); font-size: 1.125rem; }
+.go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 8px 24px; border: 1px solid var(--amber); font-weight: 600; line-height: 1.4; text-decoration: none; }
+.btn.main-action { background: var(--amber); color: var(--amber-on); }
+.btn:active { background: var(--deep); color: var(--on); }
+figure { min-width: 0; }
+figcaption { margin-top: 12px; color: var(--on-soft); font-size: .9375rem; }
+pre { overflow-x: auto; padding: 20px 24px; background: var(--deep); color: var(--on); font-size: .875rem; line-height: 1.7; }
+pre .p { color: var(--pass); }
+pre .f { color: var(--fail); }
+pre .k { color: var(--amber); }
+
+.part { padding-top: 72px; }
+.part > p { max-width: 68ch; margin-top: 12px; color: var(--soft); }
+table { width: 100%; margin-top: 24px; border-collapse: collapse; background: var(--sheet); }
+th, td { padding: 14px 16px; border-block: 1px solid var(--line); text-align: start; vertical-align: top; }
+thead th { background: var(--line); }
+tbody th { font-weight: 600; }
+td:first-child { width: 6rem; color: var(--soft); white-space: nowrap; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 56px; margin-top: 24px; }
+.two p { margin-top: 4px; color: var(--soft); }
+.two pre { margin-top: 12px; }
+.two .wide { grid-column: 1 / -1; }
+.limits { margin-top: 20px; border-top: 1px solid var(--line); }
+.limits li { padding-block: 14px; border-bottom: 1px solid var(--line); }
+footer { margin-top: 80px; padding-block: 32px; background: var(--deep); color: var(--on-soft); font-size: .9375rem; }
+footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 48px; }
+footer p { max-width: 68ch; }
+footer ul { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+footer li a { display: inline-flex; align-items: center; min-height: 32px; color: var(--on); }
+
+@media (max-width: 900px) {
+  .open, .two { grid-template-columns: minmax(0, 1fr); }
+  .open { gap: 40px; padding-block: 48px 56px; }
+}
+@media (max-width: 640px) {
+  .wrap { width: calc(100% - 32px); }
+  .part { padding-top: 56px; }
+  pre { padding: 16px; font-size: .8125rem; }
+  .checks thead { display: none; }
+  .checks, .checks tbody, .checks tr, .checks th, .checks td { display: block; width: auto; }
+  .checks tr { padding-block: 12px; border-bottom: 1px solid var(--line); }
+  .checks th, .checks td { padding: 2px 16px; border: 0; }
+  footer .wrap { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+<link rel="stylesheet" href="about/guide.css">
+<meta property="og:image" content="https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/about/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="navbar">
-        <div class="nav-container">
-            <div class="nav-brand">🛡️ CIS Checker</div>
-            <ul class="nav-menu">
-                <li><a href="#home" class="nav-link active">Home</a></li>
-                <li><a href="#features" class="nav-link">Features</a></li>
-                <li><a href="#platforms" class="nav-link">Platforms</a></li>
-                <li><a href="#quickstart" class="nav-link">Quick Start</a></li>
-                <li><a href="#docs" class="nav-link">Docs</a></li>
-                <li><a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker" class="btn-github">GitHub</a></li>
-            </ul>
-        </div>
+<div class="first" id="top">
+  <header class="wrap bar">
+    <a class="name" href="#top"><img src="about/mark.svg" width="44" height="44" alt="">CIS Benchmark Compliance Checker</a>
+    <nav aria-label="Parts of the page">
+      <ul>
+        <li><a class="link" href="#checks">Checks</a></li>
+        <li><a class="link" href="#run">Run it</a></li>
+        <li><a class="link" href="#own">Your own checks</a></li>
+        <li><a class="link sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a></li>
+        <li><button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button></li>
+        <li><a class="link" href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker">GitHub</a></li>
+      </ul>
     </nav>
+  </header>
+  <div class="wrap open">
+    <div>
+      <h1>Check an Ubuntu server against the CIS Benchmark</h1>
+      <p>A small Python command that runs five checks, scores them and writes a report. It reads the settings and changes nothing.</p>
+      <div class="go"><a class="btn main-action" href="#run">How to run it</a> <a class="btn" href="sample-report.html">See a report</a></div>
+    </div>
+    <figure id="sample">
+<pre tabindex="0"><span class="k">$ sudo cis-checker audit</span>
+<span class="f">FAIL</span>  5.4.1.1  Ensure password expiration is 365 days or less
+<span class="f">FAIL</span>  3.5.1.1  Ensure ufw is installed and enabled
+<span class="f">FAIL</span>  4.1.1.1  Ensure auditd is installed
+<span class="p">PASS</span>  6.1.2    Ensure permissions on /etc/shadow are configured
+SKIP  2.1.1    Ensure unnecessary services are not running
 
-    <!-- Hero Section -->
-    <section id="home" class="hero">
-        <div class="hero-content">
-            <div class="hero-badge">v0.0.1 Released</div>
-            <h1 class="hero-title">CIS Benchmark<br>Compliance Checker</h1>
-            <p class="hero-subtitle">Automated security auditing and remediation for enterprise infrastructure</p>
-            <div class="hero-buttons">
-                <a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker" class="btn btn-primary">
-                    <span>📥</span> Get Started
-                </a>
-                <a href="#quickstart" class="btn btn-secondary">
-                    <span>📚</span> View Documentation
-                </a>
-            </div>
-            <div class="hero-stats">
-                <div class="stat">
-                    <div class="stat-value">5</div>
-                    <div class="stat-label">Platforms</div>
-                </div>
-                <div class="stat">
-                    <div class="stat-value">200+</div>
-                    <div class="stat-label">Security Checks</div>
-                </div>
-                <div class="stat">
-                    <div class="stat-value">6</div>
-                    <div class="stat-label">Categories</div>
-                </div>
-            </div>
-        </div>
-    </section>
+Score: 25.0%
+Results: ./reports/audit_results.json
+Report: ./reports/compliance_report.html</pre>
+      <figcaption>The audit on an Ubuntu 24.04 container as it comes, before any hardening</figcaption>
+    </figure>
+  </div>
+</div>
 
-    <!-- Features Section -->
-    <section id="features" class="features">
-        <div class="container">
-            <h2 class="section-title">✨ Key Features</h2>
-            <p class="section-subtitle">Comprehensive security compliance automation in one powerful tool</p>
+<main class="wrap">
+  <section class="part" id="checks">
+    <h2>What it checks</h2>
+    <p>The numbers are the ones in the tool’s own profile. They move from one version of the benchmark to the next, so match a check by its title.</p>
+    <table class="checks">
+      <thead><tr><th scope="col">No.</th><th scope="col">Check</th><th scope="col">How it decides</th></tr></thead>
+      <tbody>
+        <tr><td>5.4.1.1</td><th scope="row">Passwords expire</th><td><code>PASS_MAX_DAYS</code> in <code>/etc/login.defs</code> is between 1 and 365</td></tr>
+        <tr><td>3.5.1.1</td><th scope="row">The firewall is on</th><td><code>ufw status</code> answers that it is active</td></tr>
+        <tr><td>4.1.1.1</td><th scope="row">Auditing is installed</th><td><code>auditd</code> has its configuration file</td></tr>
+        <tr><td>6.1.2</td><th scope="row">Password hashes are out of reach</th><td><code>/etc/shadow</code> has mode 640 or stricter</td></tr>
+        <tr><td>2.1.1</td><th scope="row">Services</th><td>Counts what is running and leaves the verdict to you, so it is always skipped</td></tr>
+      </tbody>
+    </table>
+  </section>
 
-            <div class="features-grid">
-                <div class="feature-card">
-                    <div class="feature-icon">🔍</div>
-                    <h3>Automated Auditing</h3>
-                    <p>Run comprehensive CIS benchmark checks across all your systems in minutes. Fast, accurate, and reliable.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">🔧</div>
-                    <h3>Smart Remediation</h3>
-                    <p>Automatically fix non-compliant configurations with built-in rollback support and backup capabilities.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">📊</div>
-                    <h3>Rich Reporting</h3>
-                    <p>Generate beautiful HTML reports with compliance scores, trends, and detailed remediation guidance.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">🌐</div>
-                    <h3>Multi-Platform</h3>
-                    <p>Support for Linux, Windows, and macOS systems from a single unified tool and interface.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">⚙️</div>
-                    <h3>CI/CD Ready</h3>
-                    <p>Seamlessly integrate into your automated pipelines with GitHub Actions, GitLab CI, and Jenkins.</p>
-                </div>
-
-                <div class="feature-card">
-                    <div class="feature-icon">🎯</div>
-                    <h3>Customizable</h3>
-                    <p>Adapt checks and profiles to your organization's specific security requirements and policies.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Platforms Section -->
-    <section id="platforms" class="platforms">
-        <div class="container">
-            <h2 class="section-title">🖥️ Supported Platforms</h2>
-            <p class="section-subtitle">Comprehensive coverage across major operating systems</p>
-
-            <div class="platform-grid">
-                <div class="platform-card">
-                    <div class="platform-icon">🐧</div>
-                    <h3>Ubuntu Linux</h3>
-                    <p>20.04 LTS, 22.04 LTS, 24.04 LTS</p>
-                    <div class="platform-badge">CIS v1.0.0 - v2.0.0</div>
-                </div>
-
-                <div class="platform-card">
-                    <div class="platform-icon">🎩</div>
-                    <h3>Red Hat Enterprise Linux</h3>
-                    <p>RHEL 8, RHEL 9</p>
-                    <div class="platform-badge">CIS v2.0.0 - v3.0.0</div>
-                </div>
-
-                <div class="platform-card">
-                    <div class="platform-icon">📦</div>
-                    <h3>Amazon Linux</h3>
-                    <p>Amazon Linux 2, 2023</p>
-                    <div class="platform-badge">CIS v3.0.0</div>
-                </div>
-
-                <div class="platform-card">
-                    <div class="platform-icon">🪟</div>
-                    <h3>Windows Server</h3>
-                    <p>Server 2019, Server 2022</p>
-                    <div class="platform-badge">CIS v2.0.0 - v3.0.0</div>
-                </div>
-
-                <div class="platform-card">
-                    <div class="platform-icon">🍎</div>
-                    <h3>macOS</h3>
-                    <p>Ventura (13), Sonoma (14)</p>
-                    <div class="platform-badge">CIS v4.0.0 - v5.0.0</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Quick Start Section -->
-    <section id="quickstart" class="quickstart">
-        <div class="container">
-            <h2 class="section-title">🚀 Quick Start Guide</h2>
-            <p class="section-subtitle">Get up and running in minutes</p>
-
-            <div class="quickstart-grid">
-                <div class="quickstart-step">
-                    <div class="step-number">1</div>
-                    <h3>Installation</h3>
-                    <div class="code-block">
-<pre><code># Clone the repository
-git clone https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker.git
+  <section class="part" id="run">
+    <h2>Run it</h2>
+    <p>It needs Python 3.8 or later. Use <code>sudo</code>, because ufw answers only to root.</p>
+    <div class="two">
+      <div class="wide">
+        <h3>Install</h3>
+<pre tabindex="0">git clone https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker.git
 cd CIS-Benchmark-Compliance-Checker
+python3 -m venv .venv
+.venv/bin/pip install .</pre>
+      </div>
+      <div>
+        <h3>Audit</h3>
+<pre tabindex="0">sudo .venv/bin/cis-checker audit
+sudo .venv/bin/cis-checker audit --format html --format csv
+sudo .venv/bin/cis-checker audit --output /var/reports</pre>
+      </div>
+      <div>
+        <h3>Print the fixes</h3>
+        <p>One command for each failed check. You run them, the tool does not.</p>
+<pre tabindex="0">sudo .venv/bin/cis-checker remediate
+sudo .venv/bin/cis-checker remediate --checks 3.5.1.1</pre>
+      </div>
+      <div class="wide" id="scripts">
+        <h3>Without Python</h3>
+        <p>Two short scripts: five checks for Ubuntu, and for Windows Server the password history and the firewall profiles.</p>
+<pre tabindex="0">sudo bash scripts/bash/ubuntu_checks.sh
+.\scripts\powershell\windows_checks.ps1</pre>
+      </div>
+    </div>
+  </section>
 
-# Install dependencies
-pip install -r requirements.txt
-python setup.py install</code></pre>
-                    </div>
-                </div>
+  <section class="part" id="own">
+    <h2>Your own checks</h2>
+    <p>A check is a method that returns a <code>CheckResult</code>. Add one to the list and it appears in the score and in every report.</p>
+<pre tabindex="0" style="margin-top:24px">from pathlib import Path
+from cis_checker.auditors.base_auditor import CheckResult
+from cis_checker.auditors.ubuntu_auditor import UbuntuAuditor
 
-                <div class="quickstart-step">
-                    <div class="step-number">2</div>
-                    <h3>Run Your First Audit</h3>
-                    <div class="code-block">
-<pre><code># Run compliance audit
-python -m cis_checker audit --os ubuntu --level 1
+class OurServers(UbuntuAuditor):
+    def run_all_checks(self):
+        super().run_all_checks()
+        self.results.append(self.check_banner())
+        return self.results
 
-# Generate HTML report
-python -m cis_checker report --format html --output ./reports</code></pre>
-                    </div>
-                </div>
+    def check_banner(self):
+        ok = Path('/etc/issue.net').read_text().startswith('Authorized use only')
+        return CheckResult('ours-1', 'Ensure our login banner is set', 'pass' if ok else 'fail')
 
-                <div class="quickstart-step">
-                    <div class="step-number">3</div>
-                    <h3>Apply Remediation</h3>
-                    <div class="code-block">
-<pre><code># Dry run to preview changes
-python -m cis_checker remediate --dry-run
+audit = OurServers('web-01')
+audit.run_all_checks()
+print(audit.get_compliance_score())
+audit.export_results('audit_results.json')</pre>
+  </section>
 
-# Apply fixes with backup
-python -m cis_checker remediate --profile ubuntu_22_04 --backup</code></pre>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+  <section class="part" id="limits">
+    <h2>What it is not</h2>
+    <ul class="limits">
+      <li>It is not a full assessment. A benchmark has hundreds of recommendations and this tool looks at five.</li>
+      <li>The Python command covers Ubuntu only.</li>
+      <li>It fixes nothing by itself. Try every change on a test machine first.</li>
+      <li>For the complete text of a benchmark, download it from <a href="https://www.cisecurity.org/cis-benchmarks">CIS</a>.</li>
+    </ul>
+  </section>
+</main>
 
-    <!-- Security Checks Section -->
-    <section id="checks" class="checks">
-        <div class="container">
-            <h2 class="section-title">🔒 Security Categories</h2>
-            <p class="section-subtitle">Comprehensive coverage across all CIS benchmark areas</p>
-
-            <div class="checks-grid">
-                <div class="check-category">
-                    <div class="check-icon">⚙️</div>
-                    <h3>Initial Setup</h3>
-                    <p>Filesystem configuration, boot settings, mandatory access control, software updates</p>
-                    <div class="check-count">30+ checks</div>
-                </div>
-
-                <div class="check-category">
-                    <div class="check-icon">🔌</div>
-                    <h3>Services</h3>
-                    <p>System services validation, legacy protocol detection, service hardening</p>
-                    <div class="check-count">25+ checks</div>
-                </div>
-
-                <div class="check-category">
-                    <div class="check-icon">🌐</div>
-                    <h3>Network Config</h3>
-                    <p>Firewall rules, network parameters, protocol security, IPv6 configuration</p>
-                    <div class="check-count">40+ checks</div>
-                </div>
-
-                <div class="check-category">
-                    <div class="check-icon">📝</div>
-                    <h3>Logging & Auditing</h3>
-                    <p>Audit daemon config, log file permissions, retention policies, remote logging</p>
-                    <div class="check-count">35+ checks</div>
-                </div>
-
-                <div class="check-category">
-                    <div class="check-icon">🔐</div>
-                    <h3>Access Control</h3>
-                    <p>SSH hardening, PAM configuration, password policies, user account security</p>
-                    <div class="check-count">50+ checks</div>
-                </div>
-
-                <div class="check-category">
-                    <div class="check-icon">🛠️</div>
-                    <h3>System Maintenance</h3>
-                    <p>File permissions, system integrity, unowned files, patch management</p>
-                    <div class="check-count">20+ checks</div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Documentation Links -->
-    <section id="docs" class="docs-section">
-        <div class="container">
-            <h2 class="section-title">📖 Documentation</h2>
-            <div class="docs-grid">
-                <a href="usage.html" class="doc-card">
-                    <div class="doc-icon">📘</div>
-                    <h3>Usage Guide</h3>
-                    <p>Complete CLI reference and configuration options</p>
-                </a>
-
-                <a href="examples.html" class="doc-card">
-                    <div class="doc-icon">💡</div>
-                    <h3>Examples</h3>
-                    <p>Code examples and integration recipes</p>
-                </a>
-
-                <a href="api.html" class="doc-card">
-                    <div class="doc-icon">⚡</div>
-                    <h3>API Reference</h3>
-                    <p>Python API documentation and methods</p>
-                </a>
-
-                <a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker" class="doc-card">
-                    <div class="doc-icon">💻</div>
-                    <h3>GitHub</h3>
-                    <p>Source code, issues, and contributions</p>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- CTA Section -->
-    <section class="cta">
-        <div class="container">
-            <h2>Ready to Secure Your Infrastructure?</h2>
-            <p>Start automating your CIS compliance today</p>
-            <a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker" class="btn btn-primary btn-large">
-                <span>🚀</span> Get Started Now
-            </a>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <h4>CIS Benchmark Checker</h4>
-                    <p>Automated security compliance for enterprise infrastructure</p>
-                </div>
-                <div class="footer-section">
-                    <h4>Resources</h4>
-                    <ul>
-                        <li><a href="usage.html">Documentation</a></li>
-                        <li><a href="examples.html">Examples</a></li>
-                        <li><a href="api.html">API Reference</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Community</h4>
-                    <ul>
-                        <li><a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker">GitHub</a></li>
-                        <li><a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker/issues">Issues</a></li>
-                        <li><a href="mailto:site@hotmail.com">Contact</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Legal</h4>
-                    <ul>
-                        <li><a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker/blob/main/LICENSE">MIT License</a></li>
-                        <li><a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker/blob/main/SECURITY.md">Security Policy</a></li>
-                    </ul>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2025 SiteQ8. Released under MIT License.</p>
-            </div>
-        </div>
-    </footer>
-
-    <script src="assets/js/main.js"></script>
+<footer>
+  <div class="wrap">
+    <p>Independent work by Ali AlEnezi under the MIT License, not affiliated with the Center for Internet Security. Run it only on servers you are allowed to test.</p>
+    <ul>
+      <li><a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker">GitHub</a></li>
+      <li><a href="mailto:site@hotmail.com">Contact</a></li>
+    </ul>
+  </div>
+</footer>
+<!-- guide -->
+<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
+  <div class="sq-in">
+    <img src="about/mark.svg" width="52" height="52" alt="">
+    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
+    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">هذه الأداة عمل مستقل لعلي العنزي ولا تمثل مركز أمن الإنترنت (CIS)، وهي تفحص خمسة إعدادات فقط ولا تغير شيئا في الخادم، فلا تشغلها إلا على خادم تملك إذن فحصه.</span><span data-l="en" lang="en" dir="ltr">This tool is independent work by Ali AlEnezi and does not represent the Center for Internet Security (CIS). It checks five settings only and changes nothing on the server. Run it only on servers you have permission to test.</span></p>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
+      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
+      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
+    </div>
+  </div>
+</dialog>
+<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
+  <div class="sq-ring" aria-hidden="true"></div>
+  <div class="sq-card">
+    <p class="sq-n"></p>
+    <div aria-live="polite">
+      <div class="sq-step" data-at="#sample" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ناتج الفحص</span><span data-l="en" lang="en" dir="ltr">What it prints</span></h2><p><span data-l="ar" lang="ar" dir="rtl">سطر لكل بند ونتيجته ثم النسبة ومكان التقرير، وهذا ناتج حقيقي من خادم لم تعدل إعداداته.</span><span data-l="en" lang="en" dir="ltr">One line for each check, then the score and where the report is. This is real output from a server as it comes.</span></p></div>
+      <div class="sq-step" data-at="#checks" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تفحصه الأداة</span><span data-l="en" lang="en" dir="ltr">The five checks</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أمام كل بند القاعدة التي يحكم بها، فتعرف لماذا نجح أو فشل.</span><span data-l="en" lang="en" dir="ltr">Beside each check is the rule it decides by, so you know why it passed or failed.</span></p></div>
+      <div class="sq-step" data-at="#run" hidden><h2><span data-l="ar" lang="ar" dir="rtl">التشغيل</span><span data-l="en" lang="en" dir="ltr">Running it</span></h2><p><span data-l="ar" lang="ar" dir="rtl">انسخ الأوامر بالترتيب: التثبيت، ثم الفحص، ثم أوامر الإصلاح التي تنفذها أنت.</span><span data-l="en" lang="en" dir="ltr">Copy the commands in order: install, audit, then the fixes, which you run yourself.</span></p></div>
+      <div class="sq-step" data-at="#own" hidden><h2><span data-l="ar" lang="ar" dir="rtl">فحص تكتبه أنت</span><span data-l="en" lang="en" dir="ltr">A check of your own</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أضف بندا يخص خوادمك في بضعة أسطر، فيدخل في النسبة وفي التقرير.</span><span data-l="en" lang="en" dir="ltr">Add a check for your own servers in a few lines, and it joins the score and the report.</span></p></div>
+    </div>
+    <div class="sq-go">
+      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
+      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
+      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
+    </div>
+  </div>
+</dialog>
+<script src="about/guide.js" data-key="cis-benchmark-compliance-checker-notice" defer></script>
+<!-- /guide -->
 </body>
 </html>
