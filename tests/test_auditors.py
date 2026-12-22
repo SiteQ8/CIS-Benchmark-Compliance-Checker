@@ -5,10 +5,12 @@ Unit tests for the auditor and the command line.
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from click.testing import CliRunner
 
+from src.auditors import ubuntu_auditor
 from src.auditors.base_auditor import CheckResult
 from src.auditors.ubuntu_auditor import UbuntuAuditor, max_days, open_ports
 from src.cli import main
@@ -91,6 +93,42 @@ def test_numbers_are_the_same_everywhere():
     written = {c["id"]: c["title"] for c in data["checks"]}
     assert dict(re.findall(r"^# ([\d.]+) - (.+)$", script, re.M)) == written
     assert {n: t for n, t in written.items() if n in checks} == {n: t for n, t in checks.items() if n in written}
+
+
+def test_ufw_is_asked_in_english(tmp_path, monkeypatch):
+    """ufw is translated. On a German server it says "Status: Aktiv", which must not read as a firewall that is off."""
+    ufw = tmp_path / "ufw"
+    ufw.write_text('#!/bin/sh\nif [ "$LC_ALL" = C ]; then echo "Status: active"; else echo "Status: Aktiv"; fi\n')
+    ufw.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    monkeypatch.setenv("LC_ALL", "de_DE.UTF-8")
+    assert UbuntuAuditor().check_firewall_status().status == "pass"
+
+
+def test_the_fix_for_the_firewall_keeps_ssh_open(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    result = UbuntuAuditor().check_firewall_status()
+    assert (result.status, result.description) == ("fail", "ufw is not installed")
+    assert result.remediation.index("ufw allow ssh") < result.remediation.index("ufw enable")
+
+
+def test_auditd_is_its_program(tmp_path, monkeypatch):
+    program = tmp_path / "auditd"
+    monkeypatch.setattr(UbuntuAuditor, "AUDITD", (str(program),))
+    assert UbuntuAuditor().check_audit_logging().status == "fail"
+    program.write_text("")
+    assert UbuntuAuditor().check_audit_logging().status == "pass"
+
+
+@pytest.mark.parametrize("mode, uid, group, verdict", [
+    (0o640, 0, "shadow", "pass"), (0o600, 0, "root", "pass"), (0o000, 0, "root", "pass"), (0o600, 0, "users", "pass"),
+    (0o640, 0, "users", "fail"), (0o644, 0, "shadow", "fail"), (0o640, 1000, "shadow", "fail"),
+])
+def test_who_reads_the_hashes(monkeypatch, mode, uid, group, verdict):
+    shadow, real = SimpleNamespace(st_mode=0o100000 | mode, st_uid=uid, st_gid=7), ubuntu_auditor.os.stat
+    monkeypatch.setattr(ubuntu_auditor.os, "stat", lambda path, *a, **k: shadow if path == "/etc/shadow" else real(path, *a, **k))
+    monkeypatch.setattr(ubuntu_auditor.grp, "getgrgid", lambda gid: SimpleNamespace(gr_name=group))
+    assert UbuntuAuditor().check_file_permissions().status == verdict
 
 
 def test_every_check_runs_and_is_listed():

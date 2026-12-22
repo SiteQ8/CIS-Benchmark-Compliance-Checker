@@ -24,8 +24,8 @@ A [report from a real run](https://siteq8.github.io/CIS-Benchmark-Compliance-Che
 |---|---|---|---|
 | 5.4.1.1 | Ensure password expiration is configured | 1 | `PASS_MAX_DAYS` in `/etc/login.defs` is between 1 and 365 |
 | 4.1.2 | Ensure ufw service is configured | 1 | `ufw status` answers that it is active |
-| 6.2.1.1 | Ensure auditd packages are installed | 2 | the configuration file of auditd exists |
-| 7.1.5 | Ensure access to `/etc/shadow` is configured | 1 | root owns it, and its mode is 640 or stricter |
+| 6.2.1.1 | Ensure auditd packages are installed | 2 | the program `auditd` is there. Its settings stay behind when the package is removed, so they prove nothing |
+| 7.1.5 | Ensure access to `/etc/shadow` is configured | 1 | root owns it, its group is `shadow` or root, and its mode is 640 or stricter |
 | 2.1.22 | Ensure only approved services are listening on a network interface | 1 | lists the open ports and gives no verdict, so it is always skipped |
 
 The numbers and titles are those of the CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0. The checks run on other versions of Ubuntu too. The benchmark for another version can number them differently, so match a check there by its title.

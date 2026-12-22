@@ -23,7 +23,7 @@
       "description": "UFW provides a simple interface for managing iptables firewall rules.",
       "audit_command": "ufw status",
       "expected_result": "Status: active",
-      "remediation": "apt install ufw && ufw enable"
+      "remediation": "apt install ufw && ufw allow ssh && ufw enable"
     },
     {
       "id": "5.4.1.1",

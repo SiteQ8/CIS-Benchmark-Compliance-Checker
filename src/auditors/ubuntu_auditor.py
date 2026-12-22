@@ -2,6 +2,7 @@
 Ubuntu Linux CIS Benchmark auditor.
 """
 
+import grp
 import os
 import re
 import stat
@@ -44,6 +45,8 @@ class UbuntuAuditor(BaseAuditor):
         ("2.1.22", "Ensure only approved services are listening on a network interface", "medium"),
     ]
 
+    AUDITD = ("/usr/sbin/auditd", "/sbin/auditd")
+
     def __init__(self, profile: str = "ubuntu_22_04", level: int = 1):
         super().__init__(profile, level)
         self.os_name = "Ubuntu"
@@ -68,19 +71,21 @@ class UbuntuAuditor(BaseAuditor):
 
     def check_firewall_status(self) -> CheckResult:
         """The ufw firewall is on."""
+        # ufw answers in the language of the server, so it is asked in English
         try:
-            result = subprocess.run(['ufw', 'status'], capture_output=True, text=True)
+            result = subprocess.run(['ufw', 'status'], capture_output=True, text=True, env={**os.environ, 'LC_ALL': 'C'})
         except FileNotFoundError:
-            return self._result("4.1.2", "fail", "ufw is not installed", "sudo apt install ufw && sudo ufw enable")
+            return self._result("4.1.2", "fail", "ufw is not installed",
+                                "sudo apt install ufw && sudo ufw allow ssh && sudo ufw enable")
         if 'need to be root' in result.stdout + result.stderr:
             return self._result("4.1.2", "error", "ufw answers only to root, so run the audit with sudo")
         active = 'Status: active' in result.stdout
         return self._result("4.1.2", "pass" if active else "fail", "ufw is active" if active else "ufw is not active",
-                            "sudo ufw enable (allow SSH first when you are connected over it)")
+                            "sudo ufw allow ssh && sudo ufw enable")
 
     def check_audit_logging(self) -> CheckResult:
-        """auditd is installed."""
-        installed = os.path.exists('/etc/audit/auditd.conf')
+        """auditd is installed. Its settings stay behind when the package is removed, so the program itself is looked for."""
+        installed = any(os.path.exists(path) for path in self.AUDITD)
         return self._result("6.2.1.1", "pass" if installed else "fail",
                             "auditd is installed" if installed else "auditd is not installed", "sudo apt install auditd")
 
@@ -91,10 +96,15 @@ class UbuntuAuditor(BaseAuditor):
         except OSError as e:
             return self._result("7.1.5", "error", f"/etc/shadow could not be examined: {e}")
         mode = stat.S_IMODE(info.st_mode)
+        try:
+            group = grp.getgrgid(info.st_gid).gr_name
+        except KeyError:
+            group = str(info.st_gid)
         # Ubuntu ships it as 640 for root and the shadow group, which its password helper needs, so 640 or stricter passes
-        ok = info.st_uid == 0 and not mode & ~0o640
+        ok = info.st_uid == 0 and not mode & ~0o640 and (group in ("root", "shadow") or not mode & 0o070)
         return self._result("7.1.5", "pass" if ok else "fail",
-                            f"The mode of /etc/shadow is {mode:03o} and {'root owns it' if info.st_uid == 0 else 'root does not own it'}",
+                            f"The mode of /etc/shadow is {mode:03o}, {'root owns it' if info.st_uid == 0 else 'root does not own it'}"
+                            f" and its group is {group}",
                             "sudo chown root:shadow /etc/shadow && sudo chmod 640 /etc/shadow")
 
     def check_service_configuration(self) -> CheckResult:

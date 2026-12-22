@@ -20,7 +20,7 @@ fi
 
 # 4.1.2 - Ensure ufw service is configured
 echo "[4.1.2] Checking the ufw firewall..."
-if ufw status 2>/dev/null | grep -q "Status: active"; then
+if LC_ALL=C ufw status 2>/dev/null | grep -q "Status: active"; then
     echo "PASS: ufw is active"
 else
     echo "FAIL: ufw is not active"
@@ -37,7 +37,7 @@ fi
 
 # 6.2.1.1 - Ensure auditd packages are installed
 echo "[6.2.1.1] Checking the auditd package..."
-if dpkg -s auditd &>/dev/null; then
+if dpkg-query -W -f='${Status}' auditd 2>/dev/null | grep -q "install ok installed"; then
     echo "PASS: auditd is installed"
 else
     echo "FAIL: auditd is not installed"
@@ -47,10 +47,11 @@ fi
 echo "[7.1.5] Checking access to /etc/shadow..."
 perms=$(stat -c %a /etc/shadow)
 owner=$(stat -c %U /etc/shadow)
-if [ $(( 0$perms & ~0640 )) -eq 0 ] && [ "$owner" = "root" ]; then
-    echo "PASS: /etc/shadow has mode $perms and belongs to $owner"
+group=$(stat -c %G /etc/shadow)
+if [ $(( 0$perms & ~0640 )) -eq 0 ] && [ "$owner" = "root" ] && { [ $(( 0$perms & 070 )) -eq 0 ] || [ "$group" = "root" ] || [ "$group" = "shadow" ]; }; then
+    echo "PASS: /etc/shadow has mode $perms and belongs to $owner:$group"
 else
-    echo "FAIL: /etc/shadow has mode $perms and belongs to $owner"
+    echo "FAIL: /etc/shadow has mode $perms and belongs to $owner:$group"
 fi
 
 echo ""
