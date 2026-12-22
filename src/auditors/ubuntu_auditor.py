@@ -2,148 +2,87 @@
 Ubuntu Linux CIS Benchmark auditor.
 """
 
-import subprocess
 import os
+import re
+import subprocess
+
 from .base_auditor import BaseAuditor, CheckResult
+
+
+def max_days(login_defs: str):
+    """The value of PASS_MAX_DAYS in the text of /etc/login.defs, or None when it is not set."""
+    found = re.search(r'^\s*PASS_MAX_DAYS\s+(-?\d+)', login_defs, re.M)
+    return int(found[1]) if found else None
 
 
 class UbuntuAuditor(BaseAuditor):
     """Ubuntu-specific CIS Benchmark auditor."""
 
+    # number, title and severity of each check, in the order they run
+    CHECKS = [
+        ("5.4.1.1", "Ensure password expiration is 365 days or less", "high"),
+        ("3.5.1.1", "Ensure ufw is installed and enabled", "high"),
+        ("4.1.1.1", "Ensure auditd is installed", "medium"),
+        ("6.1.2", "Ensure permissions on /etc/shadow are configured", "high"),
+        ("2.1.1", "Ensure unnecessary services are not running", "medium"),
+    ]
+
     def __init__(self, profile: str = "ubuntu_22_04", level: int = 1):
         super().__init__(profile, level)
         self.os_name = "Ubuntu"
 
-    def check_password_policy(self) -> CheckResult:
-        """Check password policy configuration."""
-        try:
-            # Check /etc/login.defs for password settings
-            with open('/etc/login.defs', 'r') as f:
-                content = f.read()
-                if 'PASS_MAX_DAYS' in content and 'PASS_MIN_DAYS' in content:
-                    return CheckResult(
-                        check_id="5.4.1.1",
-                        title="Ensure password expiration is configured",
-                        status="pass",
-                        description="Password expiration policy is properly configured",
-                        severity="high"
-                    )
-        except Exception as e:
-            return CheckResult(
-                check_id="5.4.1.1",
-                title="Ensure password expiration is configured",
-                status="error",
-                description=f"Error checking password policy: {str(e)}",
-                severity="high"
-            )
+    def _result(self, check_id: str, status: str, description: str, remediation: str = "") -> CheckResult:
+        title, severity = next((t, s) for i, t, s in self.CHECKS if i == check_id)
+        return CheckResult(check_id=check_id, title=title, status=status, description=description,
+                           remediation=remediation if status == "fail" else "", severity=severity)
 
-        return CheckResult(
-            check_id="5.4.1.1",
-            title="Ensure password expiration is configured",
-            status="fail",
-            description="Password expiration policy not properly configured",
-            remediation="Edit /etc/login.defs and set PASS_MAX_DAYS, PASS_MIN_DAYS",
-            severity="high"
-        )
+    def check_password_policy(self) -> CheckResult:
+        """New accounts must change their password within a year."""
+        try:
+            with open('/etc/login.defs', 'r') as f:
+                days = max_days(f.read())
+        except OSError as e:
+            return self._result("5.4.1.1", "error", f"/etc/login.defs could not be read: {e}")
+        ok = days is not None and 0 < days <= 365
+        return self._result("5.4.1.1", "pass" if ok else "fail",
+                            "PASS_MAX_DAYS is not set" if days is None else f"PASS_MAX_DAYS is {days}",
+                            "Set PASS_MAX_DAYS to 365 or less in /etc/login.defs. It applies to new accounts, "
+                            "use chage for the existing ones")
 
     def check_firewall_status(self) -> CheckResult:
-        """Check UFW firewall status."""
+        """The ufw firewall is on."""
         try:
             result = subprocess.run(['ufw', 'status'], capture_output=True, text=True)
-            if 'Status: active' in result.stdout:
-                return CheckResult(
-                    check_id="3.5.1.1",
-                    title="Ensure ufw is installed and enabled",
-                    status="pass",
-                    description="UFW firewall is active and enabled",
-                    severity="high"
-                )
-        except Exception as e:
-            return CheckResult(
-                check_id="3.5.1.1",
-                title="Ensure ufw is installed and enabled",
-                status="error",
-                description=f"Error checking firewall: {str(e)}",
-                severity="high"
-            )
-
-        return CheckResult(
-            check_id="3.5.1.1",
-            title="Ensure ufw is installed and enabled",
-            status="fail",
-            description="UFW firewall is not active",
-            remediation="Run: sudo ufw enable",
-            severity="high"
-        )
+        except FileNotFoundError:
+            return self._result("3.5.1.1", "fail", "ufw is not installed", "Run: sudo apt install ufw && sudo ufw enable")
+        if 'need to be root' in result.stdout + result.stderr:
+            return self._result("3.5.1.1", "error", "ufw answers only to root, so run the audit with sudo")
+        active = 'Status: active' in result.stdout
+        return self._result("3.5.1.1", "pass" if active else "fail", "ufw is active" if active else "ufw is not active",
+                            "Run: sudo ufw enable (allow SSH first when you are connected over it)")
 
     def check_audit_logging(self) -> CheckResult:
-        """Check auditd configuration."""
-        if os.path.exists('/etc/audit/auditd.conf'):
-            return CheckResult(
-                check_id="4.1.1.1",
-                title="Ensure auditd is installed",
-                status="pass",
-                description="Auditd is installed and configured",
-                severity="medium"
-            )
-
-        return CheckResult(
-            check_id="4.1.1.1",
-            title="Ensure auditd is installed",
-            status="fail",
-            description="Auditd is not installed",
-            remediation="Run: sudo apt install auditd",
-            severity="medium"
-        )
+        """auditd is installed."""
+        installed = os.path.exists('/etc/audit/auditd.conf')
+        return self._result("4.1.1.1", "pass" if installed else "fail",
+                            "auditd is installed" if installed else "auditd is not installed", "Run: sudo apt install auditd")
 
     def check_file_permissions(self) -> CheckResult:
-        """Check critical file permissions."""
-        critical_files = ['/etc/passwd', '/etc/shadow', '/etc/group']
-        issues = []
-
-        for filepath in critical_files:
-            if os.path.exists(filepath):
-                stat_info = os.stat(filepath)
-                mode = oct(stat_info.st_mode)[-3:]
-                if filepath == '/etc/shadow' and mode != '000':
-                    issues.append(f"{filepath} has incorrect permissions: {mode}")
-
-        if not issues:
-            return CheckResult(
-                check_id="6.1.2",
-                title="Ensure permissions on critical files are configured",
-                status="pass",
-                description="All critical files have correct permissions",
-                severity="high"
-            )
-
-        return CheckResult(
-            check_id="6.1.2",
-            title="Ensure permissions on critical files are configured",
-            status="fail",
-            description="; ".join(issues),
-            remediation="Run: sudo chmod 000 /etc/shadow",
-            severity="high"
-        )
+        """The password hashes are out of reach."""
+        try:
+            mode = oct(os.stat('/etc/shadow').st_mode)[-3:]
+        except OSError as e:
+            return self._result("6.1.2", "error", f"/etc/shadow could not be examined: {e}")
+        return self._result("6.1.2", "pass" if mode == '000' else "fail", f"The mode of /etc/shadow is {mode}",
+                            "Run: sudo chmod 000 /etc/shadow")
 
     def check_service_configuration(self) -> CheckResult:
-        """Check for unnecessary services."""
+        """Count the running services. There is no baseline to compare them with yet, so the check gives no verdict."""
         try:
-            result = subprocess.run(['systemctl', 'list-units', '--type=service', '--state=running'],
-                                  capture_output=True, text=True)
-            # TODO: compare against a baseline
-            return CheckResult(
-                check_id="2.1.1",
-                title="Ensure unnecessary services are not running",
-                status="pass",
-                description="Service configuration checked",
-                severity="medium"
-            )
-        except Exception as e:
-            return CheckResult(
-                check_id="2.1.1",
-                title="Ensure unnecessary services are not running",
-                status="error",
-                description=f"Error checking services: {str(e)}",
-                severity="medium"
-            )
+            result = subprocess.run(['systemctl', 'list-units', '--type=service', '--state=running', '--no-legend'],
+                                    capture_output=True, text=True)
+            found = f"{len(result.stdout.splitlines())} services are running"
+        except OSError as e:
+            found = f"The services could not be listed: {e}"
+        return self._result("2.1.1", "skip",
+                            f"{found}. Review them by hand: systemctl list-units --type=service --state=running")

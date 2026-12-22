@@ -78,11 +78,11 @@ class BaseAuditor(ABC):
         return self.results
 
     def get_compliance_score(self) -> float:
-        """Calculate compliance score percentage."""
-        if not self.results:
+        """Share of the checks that passed, leaving out the skipped ones. A check that could not run counts as not passed."""
+        judged = [r for r in self.results if r.status != "skip"]
+        if not judged:
             return 0.0
-        passed = sum(1 for r in self.results if r.status == "pass")
-        return (passed / len(self.results)) * 100
+        return sum(1 for r in judged if r.status == "pass") / len(judged) * 100
 
     def export_results(self, filepath: str):
         """Export results to JSON file."""
@@ -97,5 +97,5 @@ class BaseAuditor(ABC):
             "timestamp": datetime.now().isoformat(),
             "results": [r.to_dict() for r in self.results]
         }
-        with open(filepath, 'w') as f:
+        with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(data, f, indent=2)

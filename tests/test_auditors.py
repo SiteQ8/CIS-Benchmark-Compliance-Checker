@@ -1,21 +1,19 @@
 """
-Unit tests for auditor classes.
+Unit tests for the auditor and the command line.
 """
 
+import json
+
 import pytest
-from src.auditors.base_auditor import BaseAuditor, CheckResult
-from src.auditors.ubuntu_auditor import UbuntuAuditor
+from click.testing import CliRunner
+
+from src.auditors.base_auditor import CheckResult
+from src.auditors.ubuntu_auditor import UbuntuAuditor, max_days
+from src.cli import main
 
 
 def test_check_result_creation():
-    """Test CheckResult object creation."""
-    result = CheckResult(
-        check_id="1.1.1",
-        title="Test check",
-        status="pass",
-        description="Test description",
-        severity="high"
-    )
+    result = CheckResult(check_id="1.1.1", title="Test check", status="pass", description="Test description", severity="high")
 
     assert result.check_id == "1.1.1"
     assert result.title == "Test check"
@@ -24,28 +22,19 @@ def test_check_result_creation():
 
 
 def test_check_result_to_dict():
-    """Test CheckResult to dictionary conversion."""
-    result = CheckResult(
-        check_id="1.1.1",
-        title="Test check",
-        status="pass"
-    )
-
-    result_dict = result.to_dict()
+    result_dict = CheckResult(check_id="1.1.1", title="Test check", status="pass").to_dict()
     assert isinstance(result_dict, dict)
     assert "check_id" in result_dict
     assert "timestamp" in result_dict
 
 
 def test_ubuntu_auditor_creation():
-    """Test UbuntuAuditor instantiation."""
     auditor = UbuntuAuditor("ubuntu_22_04", level=1)
     assert auditor.profile == "ubuntu_22_04"
     assert auditor.level == 1
 
 
 def test_compliance_score_calculation():
-    """Test compliance score calculation."""
     auditor = UbuntuAuditor("ubuntu_22_04")
     auditor.results = [
         CheckResult("1.1.1", "Test 1", "pass"),
@@ -53,9 +42,35 @@ def test_compliance_score_calculation():
         CheckResult("1.1.3", "Test 3", "fail"),
         CheckResult("1.1.4", "Test 4", "fail"),
     ]
+    assert auditor.get_compliance_score() == 50.0  # 2 passed out of 4
 
-    score = auditor.get_compliance_score()
-    assert score == 50.0  # 2 passed out of 4
+    # a skipped check gives no verdict, so it does not move the score
+    auditor.results.append(CheckResult("1.1.5", "Test 5", "skip"))
+    assert auditor.get_compliance_score() == 50.0
+
+
+@pytest.mark.parametrize("text, days", [
+    ("PASS_MAX_DAYS\t99999\n", 99999),
+    ("# PASS_MAX_DAYS 30\nPASS_MAX_DAYS   365\n", 365),
+    ("# PASS_MAX_DAYS 30\n", None),
+])
+def test_max_days(text, days):
+    assert max_days(text) == days
+
+
+def test_every_check_runs_and_is_listed():
+    results = UbuntuAuditor().run_all_checks()
+    assert [r.check_id for r in results] == [i for i, _, _ in UbuntuAuditor.CHECKS]
+    assert {r.status for r in results} <= {"pass", "fail", "skip", "error"}
+    assert all(r.remediation for r in results if r.status == "fail")
+
+
+def test_audit_writes_its_reports(tmp_path):
+    done = CliRunner().invoke(main, ["audit", "--output", str(tmp_path), "--format", "html", "--format", "csv"])
+    assert done.exit_code == 0, done.output
+    assert json.loads((tmp_path / "audit_results.json").read_text())["total_checks"] == 5
+    assert "<table" in (tmp_path / "compliance_report.html").read_text()
+    assert (tmp_path / "compliance_report.csv").read_text().startswith("Check ID")
 
 
 if __name__ == "__main__":
