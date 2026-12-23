@@ -82,17 +82,27 @@ def test_open_ports_leaves_loopback_and_other_states_out():
 def test_numbers_are_the_same_everywhere():
     """The README, the page, the data file and the script write the numbers and titles of the tool."""
     checks = {number: title for number, title, _ in UbuntuAuditor.CHECKS}
-    readme, page = (ROOT / "README.md").read_text(encoding="utf-8"), (ROOT / "docs/index.html").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    pages = [(ROOT / "docs" / name).read_text(encoding="utf-8") for name in ("index.html", "ar/index.html")]
     script = (ROOT / "scripts/bash/ubuntu_checks.sh").read_text(encoding="utf-8")
-    for text in (readme, page, script):
+    for text in (readme, script, *pages):
         assert UbuntuAuditor.BENCHMARK in text
     assert dict(re.findall(r"^\| ([\d.]+) \| (.+?) \| \d \|", readme.replace("`", ""), re.M)) == checks
-    assert re.findall(r"<tr><td>([\d.]+)</td>", page) == list(checks)
+    for page in pages:
+        assert re.findall(r'data-check="([\d.]+)"', page) == list(checks)
     data = json.loads((ROOT / "configs/cis_ubuntu_22_04.json").read_text(encoding="utf-8"))
     assert f"{data['profile_name']} v{data['benchmark_version']}" == UbuntuAuditor.BENCHMARK
     written = {c["id"]: c["title"] for c in data["checks"]}
     assert dict(re.findall(r"^# ([\d.]+) - (.+)$", script, re.M)) == written
     assert {n: t for n, t in written.items() if n in checks} == {n: t for n, t in checks.items() if n in written}
+
+
+def test_the_page_prints_the_lines_of_the_report():
+    """What the page says was found is what the tool wrote in the sample report."""
+    report = (ROOT / "docs/sample-report.html").read_text(encoding="utf-8")
+    for name in ("index.html", "ar/index.html"):
+        lines = re.findall(r'<samp>([^<]+)</samp><b class="state', (ROOT / "docs" / name).read_text(encoding="utf-8"))
+        assert len(lines) == 5 and all(f"<p>{line}</p>" in report for line in lines)
 
 
 def test_ufw_is_asked_in_english(tmp_path, monkeypatch):

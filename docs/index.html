@@ -1,270 +1,71 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CIS Benchmark Compliance Checker for Ubuntu</title>
-<meta name="description" content="A small Python command that runs five checks from the CIS Benchmark on an Ubuntu server, scores them and writes a report in HTML, JSON or CSV.">
-<link rel="icon" type="image/svg+xml" href="about/mark.svg">
-<style>
-@font-face { font-family: 'Alexandria'; font-weight: 400; font-display: swap; src: url('about/fonts/alexandria-latin-400.woff2') format('woff2'); }
-@font-face { font-family: 'Alexandria'; font-weight: 600; font-display: swap; src: url('about/fonts/alexandria-latin-600.woff2') format('woff2'); }
-:root {
-  --night: #2d3047;
-  --deep: #232639;
-  --on: #f5f5fa;
-  --on-soft: #c3c6d8;
-  --night-line: #4a4e6b;
-  --amber: #ffb454;
-  --amber-on: #2a2110;
-  --pass: #8ddcae;
-  --fail: #ff9d8a;
-  --page: #f6f6f9;
-  --sheet: #fefefe;
-  --ink: #1f2233;
-  --soft: #555970;
-  --line: #d9dae3;
-  --font: 'Alexandria', system-ui, 'Segoe UI', sans-serif;
-  --code: ui-monospace, 'Cascadia Mono', Consolas, 'DejaVu Sans Mono', monospace;
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: var(--page); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 24px; }
-html, body { overflow-x: clip; }
-body { background: var(--page); color: var(--ink); font: 400 1rem/1.65 var(--font); }
-ul { list-style: none; }
-h1, h2, h3 { font-weight: 600; line-height: 1.3; text-wrap: balance; overflow-wrap: break-word; min-width: 0; }
-h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, 3.125rem); }
-h2 { font-size: 1.625rem; }
-h3 { font-size: 1.0625rem; }
-p { text-wrap: pretty; }
-a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .3em; }
-code, pre { font-family: var(--code); }
-code { font-size: .9375em; }
-:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-.wrap { width: min(1120px, 100% - 40px); margin-inline: auto; }
-
-.first { background: var(--night); color: var(--on); }
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding-block: 16px; border-bottom: 1px solid var(--night-line); }
-.name { display: flex; align-items: center; gap: 12px; font-weight: 600; text-decoration: none; }
-.name img { width: 44px; height: 44px; }
-.bar ul { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.link { display: inline-flex; align-items: center; min-height: 44px; border: 0; background: none; color: var(--on-soft); font: inherit; font-size: .9375rem; text-decoration: none; cursor: pointer; }
-.link:active { color: var(--on); }
-.open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.24fr); gap: 48px; align-items: center; padding-block: 72px 80px; }
-.open p { max-width: 34em; margin-top: 20px; color: var(--on-soft); font-size: 1.125rem; }
-.go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 8px 24px; border: 1px solid var(--amber); font-weight: 600; line-height: 1.4; text-decoration: none; }
-.btn.main-action { background: var(--amber); color: var(--amber-on); }
-.btn:active { background: var(--deep); color: var(--on); }
-figure { min-width: 0; }
-figcaption { margin-top: 12px; color: var(--on-soft); font-size: .9375rem; }
-pre { overflow-x: auto; padding: 20px 24px; background: var(--deep); color: var(--on); font-size: .875rem; line-height: 1.7; }
-pre .p { color: var(--pass); }
-pre .f { color: var(--fail); }
-pre .k { color: var(--amber); }
-pre .opt { white-space: nowrap; }
-/* a long title goes on under its own beginning */
-pre .row { display: block; padding-inline-start: 15ch; text-indent: -15ch; white-space: pre-wrap; }
-
-.part { padding-top: 72px; }
-.part > p { max-width: 68ch; margin-top: 12px; color: var(--soft); }
-table { width: 100%; margin-top: 24px; border-collapse: collapse; background: var(--sheet); }
-th, td { padding: 14px 16px; border-block: 1px solid var(--line); text-align: start; vertical-align: top; text-wrap: pretty; }
-thead th { background: var(--line); }
-tbody th { font-weight: 600; }
-td:first-child { width: 6rem; color: var(--soft); white-space: nowrap; }
-.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 56px; margin-top: 24px; }
-.two p { margin-top: 4px; color: var(--soft); }
-.two pre { margin-top: 12px; }
-.two .wide { grid-column: 1 / -1; }
-.limits { margin-top: 20px; border-top: 1px solid var(--line); }
-.limits li { padding-block: 14px; border-bottom: 1px solid var(--line); }
-footer { margin-top: 80px; padding-block: 32px; background: var(--deep); color: var(--on-soft); font-size: .9375rem; }
-footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 48px; }
-footer p { max-width: 68ch; }
-footer ul { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-footer li a { display: inline-flex; align-items: center; min-height: 32px; color: var(--on); }
-
-@media (max-width: 900px) {
-  .open, .two { grid-template-columns: minmax(0, 1fr); }
-  .open { gap: 40px; padding-block: 48px 56px; }
-}
-@media (max-width: 640px) {
-  .wrap { width: calc(100% - 32px); }
-  .part { padding-top: 56px; }
-  pre { padding: 16px; font-size: .8125rem; }
-  pre:not(.py) { white-space: pre-wrap; overflow-wrap: anywhere; }
-  .bar nav { width: 100%; }
-  .bar ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }
-  .checks thead { display: none; }
-  .checks, .checks tbody, .checks tr, .checks th, .checks td { display: block; width: auto; }
-  .checks tr { padding-block: 12px; border-bottom: 1px solid var(--line); }
-  .checks th, .checks td { padding: 2px 16px; border: 0; }
-  .checks td:nth-child(3)::before { content: 'Level '; }
-  footer .wrap { grid-template-columns: minmax(0, 1fr); }
-}
-</style>
-<meta property="og:image" content="https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/about/share.jpg">
+<!-- head -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>CIS Benchmark Compliance Checker | Five settings of an Ubuntu server</title>
+<meta name="description" content="Checks five settings of an Ubuntu server with one command and prints the fix for each that fails.">
+<meta name="author" content="Ali AlEnezi">
+<link rel="canonical" href="https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/">
+<link rel="alternate" hreflang="ar" href="https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/ar/">
+<link rel="alternate" hreflang="en" href="https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CIS Benchmark Compliance Checker | Five settings of an Ubuntu server">
+<meta property="og:description" content="Checks five settings of an Ubuntu server with one command and prints the fix for each that fails.">
+<meta property="og:url" content="https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/">
+<meta property="og:image" content="https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/share-en.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="about/guide.css">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/svg+xml" href="about/mark.svg">
+<link rel="stylesheet" href="page.css">
+<script src="film.js" defer></script>
+<script src="copy.js" defer></script>
+<!-- /head -->
 </head>
-<body>
-<div class="first" id="top">
-  <header class="wrap bar">
-    <a class="name" href="#top"><img src="about/mark.svg" width="44" height="44" alt="">CIS Benchmark Compliance Checker</a>
-    <nav aria-label="Parts of the page">
-      <ul>
-        <li><a class="link" href="#checks">Checks</a></li>
-        <li><a class="link" href="#run">Run it</a></li>
-        <li><a class="link" href="#own">Your own checks</a></li>
-        <li><a class="link sq-l" href="about/"><span data-l="ar" lang="ar">عن الأداة</span><span data-l="en" lang="en">About</span></a></li>
-        <li><button type="button" class="link sq-l" data-tour><span data-l="ar" lang="ar">جولة</span><span data-l="en" lang="en">Tour</span></button></li>
-        <li><a class="link" href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker">GitHub</a></li>
-      </ul>
-    </nav>
-  </header>
-  <div class="wrap open">
-    <div>
-      <h1>Check an Ubuntu server against the CIS Benchmark</h1>
-      <p>A small Python command that runs five checks, scores them and writes a report. It reads the settings and changes nothing.</p>
-      <div class="go"><a class="btn main-action" href="#run">How to run it</a> <a class="btn" href="sample-report.html">See a report</a></div>
-    </div>
-    <figure id="sample">
-<pre tabindex="0"><span class="k">$ sudo cis-checker audit</span>
-CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0
-
-<span class="row"><span class="f">FAIL</span>  5.4.1.1  Ensure password expiration is configured</span><span class="row"><span class="f">FAIL</span>  4.1.2    Ensure ufw service is configured</span><span class="row"><span class="f">FAIL</span>  6.2.1.1  Ensure auditd packages are installed</span><span class="row"><span class="p">PASS</span>  7.1.5    Ensure access to /etc/shadow is configured</span><span class="row">SKIP  2.1.22   Ensure only approved services are listening on a network interface</span>
-Score: 25.0%
-Results: ./reports/audit_results.json
-Report: ./reports/compliance_report.html</pre>
-      <figcaption>The audit on an Ubuntu 24.04 container as it comes, before any hardening</figcaption>
-    </figure>
-  </div>
-</div>
-
-<main class="wrap">
-  <section class="part" id="checks">
-    <h2>What it checks</h2>
-    <p>The numbers are those of the CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0. The benchmark for another version of Ubuntu can number the same checks differently, so match them there by title.</p>
-    <table class="checks">
-      <thead><tr><th scope="col">No.</th><th scope="col">Check</th><th scope="col">Level</th><th scope="col">How it decides</th></tr></thead>
-      <tbody>
-        <tr><td>5.4.1.1</td><th scope="row">Passwords expire</th><td>1</td><td><code>PASS_MAX_DAYS</code> in <code>/etc/login.defs</code> is between 1 and 365</td></tr>
-        <tr><td>4.1.2</td><th scope="row">The firewall is on</th><td>1</td><td><code>ufw status</code> answers that it is active</td></tr>
-        <tr><td>6.2.1.1</td><th scope="row">Auditing is installed</th><td>2</td><td><code>auditd</code> has its configuration file</td></tr>
-        <tr><td>7.1.5</td><th scope="row">Password hashes are out of reach</th><td>1</td><td><code>/etc/shadow</code> belongs to root and has mode 640 or stricter</td></tr>
-        <tr><td>2.1.22</td><th scope="row">Only approved services listen</th><td>1</td><td>Lists the ports open to the network and leaves the verdict to you, so it is always skipped</td></tr>
-      </tbody>
-    </table>
-  </section>
-
-  <section class="part" id="run">
-    <h2>Run it</h2>
-    <p>It needs Python 3.8 or later. Use <code>sudo</code>, because ufw answers only to root.</p>
-    <div class="two">
-      <div class="wide">
-        <h3>Install</h3>
-<pre tabindex="0">git clone https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker.git
+<body class="f-session">
+<a class="skip" href="#lines">Skip to the five settings</a>
+<header class="bar"><div class="wrap"><a class="who" href="https://github.3li.info/"><span class="by">Tools by&nbsp;</span>Ali AlEnezi</a><nav><a class="code" href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker">Code</a><a href="ar/" lang="ar" hreflang="ar">العربية</a></nav></div></header>
+<main>
+  <div class="hero wrap"><h1 dir="ltr">CIS Benchmark Compliance Checker</h1>
+    <p class="ask">Holds five settings of an Ubuntu server against the CIS Benchmark, and writes what it found in each one and how to fix it.</p>
+    <figure class="film"><video src="flow.mp4" poster="flow.jpg" data-phone="flow-phone" width="1594" height="1074" loop muted playsinline preload="metadata" aria-label="Ten seconds of the CIS Benchmark Compliance Checker: one command checks five settings of a new Ubuntu server and says what it found in each, and a second prints the fix for the three that failed"></video><button type="button" hidden></button><figcaption>A new container of Ubuntu 24.04. The first command checks it and the second prints a fix for each setting that failed. Neither changes anything.</figcaption></figure>
+    <dl class="facts"><dt>Server</dt><dd>Ubuntu 24.04 as it comes</dd><dt>Benchmark</dt><dd><bdi dir="ltr">CIS Ubuntu Linux 22.04 LTS Benchmark v3.0.0</bdi></dd><dt>Result</dt><dd>1 of 4 passed, 25%</dd></dl></div>
+  <section class="s wrap" id="lines"><h2>What it found on a new server, and what the benchmark accepts</h2><p>Each dot is where the setting stands now. Beside it is the line the tool wrote in <a href="sample-report.html">its report</a>, and under it the fix.</p><ol class="set"><li class="head"><span>Setting</span><span class="trk"><span>Accepted</span><span>Not accepted</span></span><span>What the tool wrote</span></li><li data-check="5.4.1.1"><div><h3>How long a password lasts</h3><p class="no"><bdi dir="ltr">5.4.1.1 Ensure password expiration is configured</bdi><br>Level 1</p></div><div class="trk"><span class="in"><i class="hear">The benchmark accepts: </i>1 to 365 days</span><span>more than a year</span><span class="at"><i class="hear">It stands at: </i>99999 days, or 273 years</span></div><div class="say"><samp>PASS_MAX_DAYS is 99999</samp><b class="state bad">Failed</b></div><p class="fix"><b>Fix</b> Set <code dir="ltr">PASS_MAX_DAYS</code> in <code dir="ltr">/etc/login.defs</code> to 365 or less for new accounts, and change the existing ones with <code dir="ltr">chage</code></p></li><li data-check="4.1.2"><div><h3>The ufw firewall</h3><p class="no"><bdi dir="ltr">4.1.2 Ensure ufw service is configured</bdi><br>Level 1</p></div><div class="trk"><span class="in"><i class="hear">The benchmark accepts: </i>active</span><span>installed, off</span><span class="at"><i class="hear">It stands at: </i>not installed</span></div><div class="say"><samp>ufw is not installed</samp><b class="state bad">Failed</b></div><p class="fix"><b>Fix</b> <code dir="ltr">sudo apt install ufw &amp;&amp; sudo ufw allow ssh &amp;&amp; sudo ufw enable</code></p></li><li data-check="6.2.1.1"><div><h3>The audit log, auditd</h3><p class="no"><bdi dir="ltr">6.2.1.1 Ensure auditd packages are installed</bdi><br>Level 2</p></div><div class="trk"><span class="in"><i class="hear">The benchmark accepts: </i>installed</span><span></span><span class="at"><i class="hear">It stands at: </i>not installed</span></div><div class="say"><samp>auditd is not installed</samp><b class="state bad">Failed</b></div><p class="fix"><b>Fix</b> <code dir="ltr">sudo apt install auditd</code></p></li><li data-check="7.1.5"><div><h3>Who can reach the password hashes</h3><p class="no"><bdi dir="ltr">7.1.5 Ensure access to /etc/shadow is configured</bdi><br>Level 1</p></div><div class="trk"><span class="in at"><i class="hear">It stands at: </i>640, owner root, group shadow</span><span></span><span>wider than 640</span></div><div class="say"><samp>The mode of /etc/shadow is 640, root owns it and its group is shadow</samp><b class="state ok">Passed</b></div></li><li data-check="2.1.22"><div><h3>Ports open to the network</h3><p class="no"><bdi dir="ltr">2.1.22 Ensure only approved services are listening on a network interface</bdi><br>Level 1</p></div><div class="trk"><span class="none">Only you know which ports should be open, so the tool lists them and gives no verdict</span></div><div class="say"><samp>No port is open to the network</samp><b class="state soft">No verdict</b></div></li><li class="sum"><h3>Score</h3><p>One of the four that get a verdict has passed. The fifth is not counted.</p><div class="say"><samp>25.0%</samp></div></li></ol></section>
+  <section class="s wrap two" id="run"><h2>Run it on your server</h2><div><p>It needs Python 3.8 or later, and <code dir="ltr">sudo</code> because ufw answers only to root. The report is in the folder <code dir="ltr">reports</code>, as an HTML page with a JSON file beside it.</p><div class="cmd has" data-done="Copied"><pre tabindex="0">git clone https://github.com/<wbr>SiteQ8/<wbr>CIS-Benchmark-Compliance-Checker.git
 cd CIS-Benchmark-Compliance-Checker
 python3 -m venv .venv
-.venv/bin/pip install .</pre>
-      </div>
-      <div>
-        <h3>Audit</h3>
-        <p>The report is HTML in <code>./reports</code> unless you say otherwise.</p>
-<pre tabindex="0">sudo .venv/bin/cis-checker audit
-sudo .venv/bin/cis-checker audit <span class="opt">--format csv</span>
-sudo .venv/bin/cis-checker audit <span class="opt">--output /var/reports</span></pre>
-      </div>
-      <div>
-        <h3>Print the fixes</h3>
-        <p>One fix for each failed check. You run it, the tool does not.</p>
-<pre tabindex="0">sudo .venv/bin/cis-checker remediate
-sudo .venv/bin/cis-checker remediate <span class="opt">--checks 4.1.2</span></pre>
-      </div>
-      <div class="wide" id="scripts">
-        <h3>Without Python</h3>
-        <p>Two short scripts: five checks for Ubuntu, and for Windows Server the password history and the firewall profiles, numbered as in the CIS Microsoft Windows Server 2022 Benchmark v5.1.0.</p>
-<pre tabindex="0">sudo bash scripts/bash/ubuntu_checks.sh
-.\scripts\powershell\windows_checks.ps1</pre>
-      </div>
-    </div>
-  </section>
-
-  <section class="part" id="own">
-    <h2>Your own checks</h2>
-    <p>A check is a method that returns a <code>CheckResult</code>. Add one to the list and it appears in the score and in every report.</p>
-<pre class="py" tabindex="0" style="margin-top:24px">from pathlib import Path
-from cis_checker.auditors.base_auditor import CheckResult
-from cis_checker.auditors.ubuntu_auditor import UbuntuAuditor
-
-class OurServers(UbuntuAuditor):
-    def run_all_checks(self):
-        super().run_all_checks()
-        self.results.append(self.check_banner())
-        return self.results
-
-    def check_banner(self):
-        ok = Path('/etc/issue.net').read_text().startswith('Authorized use only')
-        return CheckResult('ours-1', 'Ensure our login banner is set', 'pass' if ok else 'fail')
-
-audit = OurServers('web-01')
-audit.run_all_checks()
-print(audit.get_compliance_score())
-audit.export_results('audit_results.json')</pre>
-  </section>
-
-  <section class="part" id="limits">
-    <h2>What it is not</h2>
-    <ul class="limits">
-      <li>It is not a full assessment. A benchmark has hundreds of recommendations and this tool looks at five.</li>
-      <li>The Python command covers Ubuntu only.</li>
-      <li>It fixes nothing by itself. Try every change on a test machine first.</li>
-      <li>For the complete text of a benchmark, download it from <a href="https://www.cisecurity.org/cis-benchmarks">CIS</a>.</li>
-    </ul>
-  </section>
+.venv/bin/pip install .
+sudo .venv/bin/cis-checker audit
+sudo .venv/bin/cis-checker remediate</pre><button type="button" hidden>Copy</button></div><p><code dir="ltr">remediate</code> prints the fixes and you run them, on a test machine first. For a server without Python, <code dir="ltr">scripts/bash/ubuntu_checks.sh</code> asks the same questions except one.</p></div></section>
+  <section class="s wrap" id="own"><h2>Add a sixth check</h2><p>A check is a method that returns a <code dir="ltr">CheckResult</code>. This is a whole example, and it looks at the notice shown to anyone who signs in to the server.</p>
+    <div class="own"><div class="cmd has src" data-done="Copied"><pre tabindex="0"><span class="n">from pathlib import Path</span>
+<span class="n">from cis_checker.auditors.base_auditor import CheckResult</span>
+<span class="n">from cis_checker.auditors.ubuntu_auditor import UbuntuAuditor</span>
+<span class="n"></span>
+<span class="n">class OurServers(UbuntuAuditor):</span>
+<span class="n">    def run_all_checks(self):</span>
+<span class="n on">        super().run_all_checks()</span>
+<span class="n on">        self.results.append(self.check_banner())</span>
+<span class="n">        return self.results</span>
+<span class="n"></span>
+<span class="n">    def check_banner(self):</span>
+<span class="n on">        banner = Path(&#x27;/etc/issue.net&#x27;).read_text()</span>
+<span class="n on">        ok = banner.startswith(&#x27;Authorized use only&#x27;)</span>
+<span class="n on">        return CheckResult(&#x27;ours-1&#x27;, &#x27;Ensure our login banner is set&#x27;,</span>
+<span class="n on">                           &#x27;pass&#x27; if ok else &#x27;fail&#x27;)</span>
+<span class="n"></span>
+<span class="n on">audit = OurServers(&#x27;web-01&#x27;)</span>
+<span class="n on">audit.run_all_checks()</span>
+<span class="n on">print(audit.get_compliance_score())</span>
+<span class="n on">audit.export_results(&#x27;audit_results.json&#x27;)</span></pre><button type="button" hidden>Copy</button></div><div><ol><li><b>7, 8</b><p>Runs the five checks as they are, then adds yours to their results.</p></li><li><b>12, 13</b><p>Reads the notice from its file and sees whether it begins with the wording you agreed on.</p></li><li><b>14, 15</b><p>A number, a title and a verdict. With these it counts in the score and appears in the report.</p></li><li><b>17 to 20</b><p>On the same server it printed 20.0 while there was no notice, and 40.0 once one was written.</p></li></ol><p>Save it as <code dir="ltr">our_servers.py</code> and run it:</p><div class="cmd"><pre tabindex="0">sudo .venv/bin/python our_servers.py</pre></div></div></div></section>
+  <section class="s wrap two"><h2>Its limits</h2><ul class="limits"><li>The benchmark has hundreds of recommendations and these are five of them. For a wider look, <a href="https://siteq8.github.io/hardnix/">HardNix</a> has 107 checks for a Linux server.</li><li>The numbers are those of the Ubuntu 22.04 edition. The checks run on other versions too, but a recommendation can have another number there, so look for it by its title.</li><li>The option <code dir="ltr">--level</code> writes the level into the report. It does not choose the checks.</li><li>A check that could not run counts as not passed.</li></ul></section>
+  <section class="s wrap two"><h2>In the book</h2><p>In my textbook, <a href="https://cyberingulf.3li.info/">Cybersecurity in the Gulf</a>, this is the check readers run themselves to see what assurance means, in chapter 5. In chapter 20 it catches a server that has drifted from its secure settings.</p></section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <p>Independent work by Ali AlEnezi under the MIT License, not affiliated with the Center for Internet Security. Run it only on servers you are allowed to test.</p>
-    <ul>
-      <li><a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker">GitHub</a></li>
-      <li><a href="mailto:site@hotmail.com">Contact</a></li>
-    </ul>
-  </div>
-</footer>
-<!-- guide -->
-<dialog class="sq sq-notice" id="sq-notice" aria-labelledby="sq-nh" aria-describedby="sq-np">
-  <div class="sq-in">
-    <img src="about/mark.svg" width="52" height="52" alt="">
-    <h2 id="sq-nh"><span data-l="ar" lang="ar" dir="rtl">تنويه</span><span data-l="en" lang="en" dir="ltr">Disclaimer</span></h2>
-    <p id="sq-np"><span data-l="ar" lang="ar" dir="rtl">هذه الأداة عمل مستقل لعلي العنزي ولا تمثل مركز أمن الإنترنت (CIS)، وهي تفحص خمسة إعدادات فقط ولا تغير شيئا في الخادم، واقصر تشغيلها على خادم تملكه أو معك إذن بفحصه.</span><span data-l="en" lang="en" dir="ltr">This tool is independent work by Ali AlEnezi and does not represent the Center for Internet Security (CIS). It checks five settings only and changes nothing on the server. Run it only on servers you own or have permission to test.</span></p>
-    <div class="sq-go">
-      <button type="button" class="sq-btn" data-enter autofocus><span data-l="ar" lang="ar" dir="rtl">ابدأ الاستخدام</span><span data-l="en" lang="en" dir="ltr">Continue</span></button>
-      <button type="button" class="sq-text" data-tour><span data-l="ar" lang="ar" dir="rtl">جولة في الأداة</span><span data-l="en" lang="en" dir="ltr">Take the tour</span></button>
-      <button type="button" class="sq-text" data-sq-lang><span data-l="ar" lang="ar" dir="rtl">English</span><span data-l="en" lang="en" dir="ltr">العربية</span></button>
-    </div>
-  </div>
-</dialog>
-<dialog class="sq sq-tour" id="sq-tour" aria-label="جولة في الأداة | A tour of the tool">
-  <div class="sq-ring" aria-hidden="true"></div>
-  <div class="sq-card">
-    <p class="sq-n"></p>
-    <div aria-live="polite">
-      <div class="sq-step" data-at="#sample" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ناتج الفحص</span><span data-l="en" lang="en" dir="ltr">What it prints</span></h2><p><span data-l="ar" lang="ar" dir="rtl">سطر لكل بند ونتيجته ثم النسبة ومكان التقرير، وهذا ناتج حقيقي من خادم لم تعدل إعداداته.</span><span data-l="en" lang="en" dir="ltr">One line for each check, then the score and where the report is. This is real output from a server as it comes.</span></p></div>
-      <div class="sq-step" data-at="#checks" hidden><h2><span data-l="ar" lang="ar" dir="rtl">ما تفحصه الأداة</span><span data-l="en" lang="en" dir="ltr">The five checks</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أمام كل بند القاعدة التي يحكم بها، فتعرف سبب نجاحه أو إخفاقه.</span><span data-l="en" lang="en" dir="ltr">Beside each check is the rule it decides by, so you know why it passed or failed.</span></p></div>
-      <div class="sq-step" data-at="#run" hidden><h2><span data-l="ar" lang="ar" dir="rtl">التشغيل</span><span data-l="en" lang="en" dir="ltr">Running it</span></h2><p><span data-l="ar" lang="ar" dir="rtl">انسخ الأوامر بالترتيب: التثبيت، ثم الفحص، ثم أوامر الإصلاح التي تنفذها أنت.</span><span data-l="en" lang="en" dir="ltr">Copy the commands in order: install, audit, then the fixes, which you run yourself.</span></p></div>
-      <div class="sq-step" data-at="#own" hidden><h2><span data-l="ar" lang="ar" dir="rtl">فحص تكتبه أنت</span><span data-l="en" lang="en" dir="ltr">A check of your own</span></h2><p><span data-l="ar" lang="ar" dir="rtl">أضف بندا يخص خوادمك في بضعة أسطر، فيدخل في النسبة وفي التقرير.</span><span data-l="en" lang="en" dir="ltr">Add a check for your own servers in a few lines, and it joins the score and the report.</span></p></div>
-    </div>
-    <div class="sq-go">
-      <button type="button" class="sq-btn" data-next><span class="more"><span data-l="ar" lang="ar" dir="rtl">التالي</span><span data-l="en" lang="en" dir="ltr">Next</span></span><span class="last"><span data-l="ar" lang="ar" dir="rtl">إنهاء</span><span data-l="en" lang="en" dir="ltr">Done</span></span></button>
-      <button type="button" class="sq-text" data-back><span data-l="ar" lang="ar" dir="rtl">السابق</span><span data-l="en" lang="en" dir="ltr">Back</span></button>
-      <button type="button" class="sq-text" data-end><span data-l="ar" lang="ar" dir="rtl">إنهاء الجولة</span><span data-l="en" lang="en" dir="ltr">End the tour</span></button>
-    </div>
-  </div>
-</dialog>
-<script src="about/guide.js" data-key="cis-benchmark-compliance-checker-notice" defer></script>
-<!-- /guide -->
+<footer class="foot"><div class="wrap"><div><p>CIS Benchmark Compliance Checker is the work of <a href="https://3li.info">Ali AlEnezi</a>, a senior security architect in Kuwait. It is independent of the Center for Internet Security, which holds the copyright of the CIS Benchmarks.</p><p>Run it only on servers you own or have permission to test.</p></div><ul><li><a href="https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker">Code on GitHub</a></li><li><a href="https://github.3li.info/">My other tools</a></li></ul></div></footer>
+<!-- notice -->
+<dialog class="note" id="note" aria-labelledby="note-h"><h2 id="note-h">Disclaimer</h2><p>This tool is independent work by Ali AlEnezi and does not represent the Center for Internet Security (CIS). It checks five settings only and changes nothing on the server. Run it only on servers you own or have permission to test.</p><button type="button" autofocus>Continue</button></dialog>
+<!-- /notice -->
 </body>
 </html>

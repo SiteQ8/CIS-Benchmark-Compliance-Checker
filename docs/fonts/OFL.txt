@@ -1,4 +1,6 @@
-Alexandria: Copyright 2022 The Alexandria Project Authors (https://github.com/Gue3bara/Alexandria)
+Changa: Copyright 2018 The Changa Project Authors (https://github.com/eliheuer/changa-vf)
+Martian Mono: Copyright 2020 The Martian Mono Project Authors (https://github.com/evilmartians/mono)
+Saira Semi Condensed: Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

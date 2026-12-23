@@ -1,22 +1,14 @@
-<!-- logo -->
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/about/logo-dark.svg">
-    <img src="docs/about/logo.svg" height="84" alt="CIS Benchmark Compliance Checker">
-  </picture>
-</p>
-<!-- /logo -->
+# <img src="docs/about/mark.svg" width="36" height="36" alt="" align="center"> CIS Benchmark Compliance Checker
 
-# CIS Benchmark Compliance Checker
+<!-- film -->
+![Ten seconds of the CIS Benchmark Compliance Checker: one command checks five settings of a new Ubuntu server and says what it found in each, and a second prints the fix for the three that failed](docs/flow.gif)
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Python 3.8 or later](https://img.shields.io/badge/python-3.8%2B-blue.svg)
+Checks five settings of an Ubuntu server with one command and prints the fix for each that fails.
 
-A small Python command that checks five settings of an Ubuntu server against the CIS Benchmark, scores them and writes a report in HTML, JSON or CSV. It reads the settings and changes nothing. Use it to see how a benchmark check works, and as a base for checks of your own.
+**[How it works](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/)** | [بالعربية](#بالعربية)
+<!-- /film -->
 
-![The page of the tool, with the output of an audit on an Ubuntu container](docs/about/shot-en.webp)
-
-A [report from a real run](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/sample-report.html) is on the [page of the tool](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/).
+It is written in Python. It holds the five settings against the CIS Benchmark, scores them and writes a report in HTML, JSON or CSV, like [this one from a real run](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/sample-report.html). It changes nothing. Use it to see how a benchmark check works, and as a base for checks of your own.
 
 ## What it checks
 
@@ -33,6 +25,8 @@ The numbers and titles are those of the CIS Ubuntu Linux 22.04 LTS Benchmark v3.
 The score is the share of the checks that passed. Skipped checks are left out, and a check that could not run counts as not passed.
 
 ## Install
+
+It needs Python 3.8 or later.
 
 ```bash
 git clone https://github.com/SiteQ8/CIS-Benchmark-Compliance-Checker.git
@@ -65,11 +59,11 @@ sudo .venv/bin/cis-checker remediate
 Two scripts do without Python:
 
 ```bash
-sudo bash scripts/bash/ubuntu_checks.sh          # five checks for Ubuntu
-.\scripts\powershell\windows_checks.ps1          # Windows Server: password history and firewall profiles
+sudo bash scripts/bash/ubuntu_checks.sh    # Ubuntu
+.\scripts\powershell\windows_checks.ps1    # Windows Server
 ```
 
-The first follows the same benchmark, with 1.1.1.1 for the cramfs kernel module in place of 2.1.22. The second takes 1.1.1, 9.1.1, 9.2.1 and 9.3.1 from the CIS Microsoft Windows Server 2022 Benchmark v5.1.0.
+The first makes five checks of the same benchmark, with 1.1.1.1 for the cramfs kernel module in place of 2.1.22. The second looks at the password history and the three firewall profiles. It takes 1.1.1, 9.1.1, 9.2.1 and 9.3.1 from the CIS Microsoft Windows Server 2022 Benchmark v5.1.0.
 
 ## Write your own check
 
@@ -92,39 +86,31 @@ python3 -m pytest
 - Run it only on servers you are allowed to test, and try every fix on a test machine first.
 
 <!-- about -->
-## The author and the book
+## In my textbook
 
-<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="360" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
+<a href="https://cyberingulf.3li.info/"><img src="docs/about/books-en.webp" width="280" align="right" alt="The two books standing side by side, the English textbook in front and the Arabic reference behind it"></a>
 
-CIS Benchmark Compliance Checker is by [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait who leads security architecture at one of the largest financial institutions in the country and chairs cybersecurity risk committees in the financial sector in Kuwait and the Arabian Gulf.
+My textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/), gives this check to the reader in chapter 5, to see what assurance means. In chapter 20 it catches a server that has drifted from its secure settings.
 
-Its information is used to update his textbook, [Cybersecurity in the Gulf](https://cyberingulf.3li.info/). An example goes from the tool into the book only after it has been run on a server, and it is run again whenever a recommendation changes its number or its value. It adds:
-
-- A check that readers can run themselves to see what assurance means (chapter 5, Principles of Security Engineering and Risk)
-- An example of a server that drifts from its secure settings, and how that is caught (chapter 20, Offensive Security and Assurance)
-
-The [About page](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/about/) shows where each of these lands in the book.
+CIS Benchmark Compliance Checker is the work of [Ali AlEnezi](https://3li.info), a senior security architect in Kuwait. [My other tools](https://github.3li.info/)
 
 <br clear="both">
 
 <div dir="rtl">
 
-## عن الأداة والكتاب
+## بالعربية
 
-<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="360" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
+<!-- film-ar -->
+يفحص خمسة إعدادات في خادم Ubuntu بأمر واحد، ويكتب لك علاج ما لم ينجح منها.
 
-أمر صغير بلغة بايثون يفحص خمسة إعدادات في خادم Ubuntu وفق معيار CIS للتهيئة الآمنة ويكتب تقريرا بالنتيجة.
+**[شرحها](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/ar/)**
+<!-- /film-ar -->
 
-الأداة من إعداد [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات يقود هندسة الأمن في إحدى كبرى المؤسسات المالية في الكويت، ويرأس لجانا لمخاطر الأمن السيبراني في القطاع المالي في الكويت والخليج العربي.
+<a href="https://gulfcyber.3li.info/"><img src="docs/about/books-ar.webp" width="280" align="left" alt="الكتابان واقفان جنبا إلى جنب، المرجع العربي في الأمام والكتاب الإنجليزي خلفه"></a>
 
-تستخدم معلومات الأداة في تحديث كتابه [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/).
+في الفصل الثامن من كتابي [«المرجع الخليجي الشامل في الأمن السيبراني»](https://gulfcyber.3li.info/) يجرب القارئ هذه الأداة بنفسه في تمرين التهيئة الآمنة، ثم يرى فيها كيف يكشف خادم ابتعد عن إعداداته.
 
-لا ينقل مثال من الأداة إلى الكتاب إلا بعد تشغيله على خادم، ويعاد التشغيل كلما تغير رقم بند أو قيمته في المعيار.
-
-- أداة لتمرين التهيئة الآمنة في آخر الفصل، يجربها القارئ على خادم Ubuntu (الفصل 8، أمن الأنظمة ونقاط النهاية)
-- مثال على خادم ابتعد عن إعداداته الآمنة وكيف يكشف ذلك (الفصل 8، أمن الأنظمة ونقاط النهاية)
-
-في [صفحة عن الأداة](https://siteq8.github.io/CIS-Benchmark-Compliance-Checker/about/ar/) موضع كل إضافة من فصول الكتاب.
+&rlm;CIS Benchmark Compliance Checker من عمل [علي العنزي](https://3li.info)، وهو مهندس وقيادي في أمن المعلومات في الكويت، و[هذه بقية أدواتي](https://github.3li.info/ar/).
 
 <br clear="both">
 

@@ -16,7 +16,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Benchmark report, {{ profile }}</title>
 <style>
-:root { --ink: #1f2233; --soft: #565a70; --line: #d9dae3; --page: #f6f6f9; --sheet: #fefefe; --head: #2d3047; --on: #f7f7fb; --amber: #ffb454; --pass: #1c6b46; --fail: #a92a20; --skip: #7a5200; }
+:root { --ink: #10161c; --soft: #47535f; --line: #d7dde3; --page: #f2f5f7; --sheet: #ffffff; --head: #10161d; --on: #e6ecf2; --amber: #f0a24e; --pass: #1b6847; --fail: #a8241b; --skip: #80580d; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--page); color: var(--ink); font: 1rem/1.55 system-ui, 'Segoe UI', Roboto, sans-serif; }
 .wrap { width: min(960px, 100% - 40px); margin-inline: auto; }
